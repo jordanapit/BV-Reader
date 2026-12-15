@@ -67,7 +67,11 @@
     ipcRenderer.on('preload-document', async (e, { pdfSource, transition }) => {
       transitionMode = transition || 'cut';
       pageCache.clear();
-      const loadingTask = pdfjsLib.getDocument(pdfSource);
+      let docParams = pdfSource;
+      if (typeof pdfSource === 'string') {
+        try { docParams = { data: new Uint8Array(require('fs').readFileSync(pdfSource)) }; } catch (err) { docParams = pdfSource; }
+      }
+      const loadingTask = pdfjsLib.getDocument(docParams);
       pdfDoc = await loadingTask.promise;
       // Pre-render halaman pertama di latar belakang
       getOrRenderBitmap(1);

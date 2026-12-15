@@ -377,7 +377,7 @@
       overflow: auto;
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: safe center;
       padding: 20px;
       gap: 20px;
       position: relative;
@@ -787,12 +787,94 @@
       font-size: 13px;
       color: var(--winui-text-secondary);
     }
+    #single-stage { flex-shrink: 0; }
+    .stage-layer { top: 0; left: 0; }
+
+    /* ===== Splash screen ===== */
+    :root { --splash-bg: #f3f3f3; }
+    @media (prefers-color-scheme: dark) { :root { --splash-bg: #202020; } }
+    #splash {
+      position: fixed; inset: 0; z-index: 100000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: var(--splash-bg);
+      -webkit-app-region: drag;
+      transition: opacity 0.3s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    .splash-logo { width: 128px; height: 128px; }
+    .app-enter { animation: app-enter 0.45s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+    @keyframes app-enter { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+
+    /* ===== Halaman Settings ===== */
+    #settings-page { display: none; flex: 1; overflow-x: hidden; overflow-y: auto; padding: 8px 36px 0 36px; flex-direction: column; overflow: hidden; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+    body.in-settings #toolbar, body.in-settings #main-area { display: none; }
+    body.in-settings #settings-page { display: flex; }
+    body[data-mode="presenter"] #btn-settings { display: none; }
+    .settings-title { font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 28px; font-weight: 600; margin: 14px 0 24px 0; }
+    .settings-layout { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -36px; padding: 0 36px 40px 36px; align-content: start; display: grid; grid-template-columns: minmax(0, 826px) minmax(260px, 380px); column-gap: 72px; align-items: start; }
+    @media (max-width: 1000px) { .settings-layout { grid-template-columns: 1fr; row-gap: 32px; } }
+    .settings-section { font-size: 14px; font-weight: 600; margin: 0 0 8px 2px; }
+    .settings-section:not(:first-child) { margin-top: 24px; }
+    .setting-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      min-height: 68px; padding: 16px; margin-bottom: 4px;
+      background: var(--winui-card-bg); border: 1px solid var(--winui-border); border-radius: 6px;
+    }
+    .setting-title { font-size: 14px; }
+    .setting-desc { font-size: 12px; color: var(--winui-text-secondary); margin-top: 2px; }
+    .setting-card button.combo { min-width: 230px; }
+
+    .settings-layout::-webkit-scrollbar { width: 14px; }
+    .settings-layout::-webkit-scrollbar-thumb { border-left: 5px solid transparent; border-right: 5px solid transparent; border-radius: 7px; background-clip: padding-box; }
+
+    .about-logo { width: 48px; height: 48px; border-radius: 8px; display: block; margin-bottom: 12px; }
+    .about-name { font-size: 14px; margin-bottom: 6px; }
+    .about-line { font-size: 12px; color: var(--winui-text-secondary); line-height: 1.4; margin-bottom: 4px; }
+
+    /* Toggle Switch WinUI 3 */
+    .switch { position: relative; display: inline-block; width: 40px; height: 20px; flex-shrink: 0; }
+    .switch input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0; opacity: 0; cursor: default; z-index: 1; }
+    .switch .track { position: absolute; inset: 0; border-radius: 10px; border: 1px solid var(--winui-text-secondary); background: transparent; transition: background-color 0.15s; }
+    .switch .track::before {
+      content: ''; position: absolute; left: 4px; top: 50%; width: 12px; height: 12px; margin-top: -6px;
+      border-radius: 50%; background: var(--winui-text-secondary); transition: transform 0.15s, background-color 0.15s;
+    }
+    .switch input:checked + .track { background: var(--winui-accent); border-color: var(--winui-accent); }
+    .switch input:checked + .track::before { background: var(--winui-on-accent); transform: translateX(20px); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--winui-text-primary); outline-offset: 2px; }
+
+    /* Tombol Back di titlebar (hanya muncul di Settings) */
+    button.titlebar-back {
+      display: inline-flex; align-items: center; justify-content: center;
+      -webkit-app-region: no-drag;
+      width: 0; min-width: 0; height: 38px; min-height: 0; padding: 0; margin: 0;
+      overflow: hidden; background: transparent; border: none; border-radius: 0;
+      opacity: 0; transform: translateX(-24px); pointer-events: none;
+      transition: width 0.28s cubic-bezier(0.1, 0.9, 0.2, 1), margin 0.28s cubic-bezier(0.1, 0.9, 0.2, 1),
+                  opacity 0.2s ease, transform 0.28s cubic-bezier(0.1, 0.9, 0.2, 1);
+    }
+    button.titlebar-back .icon { font-size: 12px; }
+    body.in-settings button.titlebar-back {
+      width: 46px; margin: 0 6px 0 -16px;
+      opacity: 1; transform: none; pointer-events: auto;
+    }
+    /* Hover seperti tombol Minimize / Maximize bawaan Windows (WCO) */
+    body.in-settings button.titlebar-back:hover { background: rgba(0, 0, 0, 0.09); }
+    body.in-settings button.titlebar-back:active { background: rgba(0, 0, 0, 0.06); }
+    @media (prefers-color-scheme: dark) {
+      body.in-settings button.titlebar-back:hover { background: rgba(255, 255, 255, 0.09); }
+      body.in-settings button.titlebar-back:active { background: rgba(255, 255, 255, 0.06); }
+    }
   </style>
 </head>
 <body>
+  <div id="splash">
+    <img class="splash-logo" src="app-icon.ico" alt="">
+  </div>
 
   <!-- CUSTOM WINUI 3 TITLEBAR (MENYATU DENGAN MICA) -->
   <div id="titlebar">
+    <button id="btn-back" class="titlebar-back" title="Back"><span class="icon">&#xE72B;</span></button>
     <div class="titlebar-text">
       <span id="titlebar-brand">BV Reader</span><span id="titlebar-filename"></span>
     </div>
@@ -843,21 +925,14 @@
         <option value="cut">Cut</option>
         <option value="dissolve" selected>Fade</option>
       </select>
-      <button id="btn-monitor-config" class="cmd" title="Configure Monitors"><span class="icon">&#xE7F4;</span><span>Select Monitor</span></button>
       <div class="split-btn" id="slideshow-split">
         <button id="btn-slideshow" class="cmd accent-soft"><span class="icon">&#xE768;</span><span>Slide Show (F5)</span></button>
         <button id="btn-slideshow-menu" class="cmd accent-soft split-arrow" title="More Slide Show options"><span class="icon">&#xE70D;</span></button>
       </div>
       <button id="btn-stop-slideshow" class="danger" style="display:none;"><span class="icon">&#xE71A;</span><span>End Slide Show (ESC)</span></button>
     </div>
-
     <div class="toolbar-group push-right">
-      <label for="theme-select" class="toolbar-label">Theme:</label>
-      <select id="theme-select" title="App Theme">
-        <option value="system">Use system setting</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
+      <button id="btn-settings" class="cmd" title="Settings"><span class="icon">&#xE713;</span><span>Settings</span></button>
     </div>
   </div>
 
@@ -878,6 +953,76 @@
     <div id="loading-overlay">
       <svg class="progress-ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"></circle></svg>
       <div class="loading-text">Opening PDF...</div>
+    </div>
+  </div>
+
+  <!-- HALAMAN SETTINGS -->
+  <div id="settings-page">
+    <h1 class="settings-title">Settings</h1>
+    <div class="settings-layout">
+      <div class="settings-main">
+
+        <h2 class="settings-section">Appearance</h2>
+        <div class="setting-card">
+          <div><div class="setting-title">Theme</div><div class="setting-desc">Select which app theme to display</div></div>
+          <select id="theme-select" title="App Theme">
+            <option value="system">Use system setting</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+
+        <h2 class="settings-section">Reading</h2>
+        <div class="setting-card">
+          <div><div class="setting-title">Default reading mode</div><div class="setting-desc">Reading mode used every time the app opens</div></div>
+          <select id="set-view-mode">
+            <option value="continuous">Continuous Scroll</option>
+            <option value="single">Single Page</option>
+          </select>
+        </div>
+        <div class="setting-card">
+          <div><div class="setting-title">Default zoom</div><div class="setting-desc">Zoom level used every time a PDF is opened</div></div>
+          <select id="set-zoom">
+            <option value="fit">Fit to Screen</option>
+            <option value="0.25">25%</option>
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1">100%</option>
+          </select>
+        </div>
+        <div class="setting-card">
+          <div><div class="setting-title">Show slide preview</div><div class="setting-desc">Show the slide thumbnails panel on the left side</div></div>
+          <label class="switch"><input type="checkbox" id="set-thumbs"><span class="track"></span></label>
+        </div>
+
+        <h2 class="settings-section">Slide Show</h2>
+        <div class="setting-card">
+          <div><div class="setting-title">Default transition</div><div class="setting-desc">Slide transition used every time the app opens</div></div>
+          <select id="set-transition">
+            <option value="cut">Cut</option>
+            <option value="dissolve">Fade</option>
+          </select>
+        </div>
+        <div class="setting-card">
+          <div><div class="setting-title">Presenter View monitor</div><div class="setting-desc">The monitor that shows Presenter View and controls</div></div>
+          <select id="select-presenter-monitor"></select>
+        </div>
+        <div class="setting-card">
+          <div><div class="setting-title">Slide Show monitor</div><div class="setting-desc">The monitor that shows the full-screen Slide Show</div></div>
+          <select id="select-audience-monitor"></select>
+        </div>
+
+      </div>
+
+      <div class="settings-about">
+        <h2 class="settings-section">About</h2>
+        <img class="about-logo" src="app-icon.ico" alt="">
+        <div class="about-name">BV Reader</div>
+        <div class="about-line" id="about-version">Version</div>
+        <div class="about-line">Published by BellaVoz Software</div>
+        <div class="about-line">Developed by JORD Andreas</div>
+        <div class="about-line">© 2026 BellaVoz Software. Released under the MIT License.</div>
+      </div>
     </div>
   </div>
 
@@ -903,30 +1048,6 @@
     </div>
   </div>
 
-  <!-- MONITOR SELECTION MODAL -->
-  <div id="monitor-modal" class="modal-backdrop">
-    <div class="modal-box">
-      <button class="modal-close" data-cancel title="Close"><span class="icon">&#xE8BB;</span></button>
-      <h3>Slide Show Display Settings</h3>
-      <p style="font-size: 12px; color: var(--winui-text-secondary);">Choose which monitor shows Presenter View and which shows the Full-Screen Slide Show.</p>
-
-      <div class="form-row">
-        <label>Monitor 1 (Presenter View / Controls):</label>
-        <select id="select-presenter-monitor"></select>
-      </div>
-
-      <div class="form-row">
-        <label>Monitor 2 (Full-Screen Slide Show):</label>
-        <select id="select-audience-monitor"></select>
-      </div>
-
-      <div class="modal-actions">
-        <button id="btn-close-modal" class="primary">Save</button>
-        <button id="btn-cancel-monitor" data-cancel>Cancel</button>
-      </div>
-    </div>
-  </div>
-
   <!-- CUSTOM ZOOM POPUP MODAL -->
   <div id="custom-zoom-modal" class="modal-backdrop">
     <div class="modal-box" style="width: 320px;">
@@ -948,7 +1069,20 @@
 
   <script src="./node_modules/pdfjs-dist/build/pdf.js"></script>
   <script>
-    const { ipcRenderer, webUtils } = require('electron');
+    const { ipcRenderer, webUtils, webFrame } = require('electron');
+    webFrame.setVisualZoomLevelLimits(1, 1); // cegah Chromium ikut men-zoom seluruh jendela saat pinch
+
+    // Splash screen: tampil 2,5 detik, lalu area utama masuk
+    setTimeout(() => {
+      const splash = document.getElementById('splash');
+      splash.classList.add('hide');
+      ['toolbar', 'main-area'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.style.animationDelay = (i * 80) + 'ms';
+        el.classList.add('app-enter');
+      });
+      setTimeout(() => splash.remove(), 350);
+    }, 2500);
     const path = require('path');
     pdfjsLib.GlobalWorkerOptions.workerSrc = './node_modules/pdfjs-dist/build/pdf.worker.js';
 
@@ -1073,12 +1207,16 @@
 
       ipcRenderer.send('preload-pdf', { pdfSource: source, transition: transitionEffect });
 
-      const loadingTask = pdfjsLib.getDocument(source);
+      let docParams = source;
+      if (typeof source === 'string') {
+        try { docParams = { data: new Uint8Array(require('fs').readFileSync(source)) }; } catch (err) { docParams = source; }
+      }
+      const loadingTask = pdfjsLib.getDocument(docParams);
       try {
         pdfDoc = await loadingTask.promise;
       } catch (err) {
         hideLoading();
-        alert('This file could not be opened as a PDF.');
+        alert('This file could not be opened as a PDF.\n\n' + (err && err.message ? err.message : err));
         return;
       }
       currentPage = 1;
@@ -1086,12 +1224,15 @@
       pageCountLabel.textContent = `/ ${pdfDoc.numPages}`;
       buildThumbnails();
 
-      zoomMode = 'fit';
-      zoomSelect.value = 'fit';
-      customZoomOption.textContent = 'Custom Size...';
+      applyDefaultZoom();
 
       stageContainer = null;
-      await renderReader(true);
+      try {
+        await renderReader(true);
+      } catch (err) {
+        hideLoading();
+        alert('The PDF was read but could not be displayed.\n\n' + (err && err.message ? err.message : err));
+      }
     }
 
     document.getElementById('btn-open').addEventListener('click', async () => {
@@ -1141,15 +1282,19 @@
     // =========================================================
     // 3. CRISP HiDPI SUPERSAMPLED RENDERING & DISSOLVE ENGINE
     // =========================================================
+    let lastScale = BASE_SCALE;
     function calculatePageScale(page) {
       const unscaled = page.getViewport({ scale: 1 });
+      let s;
       if (zoomMode === 'fit') {
         const availWidth = Math.max(200, readerContainer.clientWidth - 48);
         const availHeight = Math.max(200, readerContainer.clientHeight - 40);
-        return Math.min(availWidth / unscaled.width, availHeight / unscaled.height);
+        s = Math.min(availWidth / unscaled.width, availHeight / unscaled.height);
       } else {
-        return customZoomFactor * BASE_SCALE;
+        s = customZoomFactor * BASE_SCALE;
       }
+      lastScale = s;
+      return s;
     }
 
     async function renderPageHiDPI(pageNumber, targetCanvas, cssScale, textLayerDiv = null) {
@@ -1183,6 +1328,8 @@
       targetCanvas.height = pixelHeight;
       targetCanvas.style.width = `${cssWidth}px`;
       targetCanvas.style.height = `${cssHeight}px`;
+      const zoomHost = targetCanvas.closest('.page-wrapper, #single-stage'); // hapus zoom sementara saat render tajam selesai
+      if (zoomHost) zoomHost.style.zoom = '';
 
       const targetCtx = targetCanvas.getContext('2d', { alpha: false });
       targetCtx.drawImage(offscreen, 0, 0);
@@ -1491,28 +1638,8 @@
       viewMode = e.target.value;
       renderReader(true, false);
     });
-
-    const monitorModal = document.getElementById('monitor-modal');
-
-    function resetMonitorSelects() {
-      document.getElementById('select-presenter-monitor').value = presenterDisplayId;
-      document.getElementById('select-audience-monitor').value = audienceDisplayId;
-    }
-
-    document.getElementById('btn-monitor-config').addEventListener('click', () => {
-      resetMonitorSelects();
-      openModal(monitorModal);
-    });
-
-    // Save: simpan pilihan monitor
-    document.getElementById('btn-close-modal').addEventListener('click', () => {
-      presenterDisplayId = document.getElementById('select-presenter-monitor').value;
-      audienceDisplayId = document.getElementById('select-audience-monitor').value;
-      closeModal(monitorModal);
-    });
-
-    // Cancel / tombol X / tombol Esc: buang perubahan
-    monitorModal.addEventListener('modal-cancel', resetMonitorSelects);
+    document.getElementById('select-presenter-monitor').addEventListener('change', (e) => { presenterDisplayId = e.target.value; });
+    document.getElementById('select-audience-monitor').addEventListener('change', (e) => { audienceDisplayId = e.target.value; });
 
     function startSlideShow(fromCurrentPage = false) {
       if (!pdfDoc) {
@@ -1829,6 +1956,7 @@
     let wheelCooldown = 0;
 
     readerContainer.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return;
       if (!pdfDoc) return;
       const singleMode = activeMode === 'single-fullscreen' || (activeMode === 'normal' && viewMode === 'single');
       if (!singleMode) return;
@@ -2093,6 +2221,190 @@
     ipcRenderer.invoke('get-initial-pdf').then((filePath) => {
       if (filePath) loadPdfSource(filePath, path.basename(filePath));
     });
+
+    // =========================================================
+    // 10. SETTINGS DAN ZOOM CTRL+SCROLL / PINCH
+    // =========================================================
+    const settingsPage = document.getElementById('settings-page');
+    const btnSettings = document.getElementById('btn-settings');
+    const btnBack = document.getElementById('btn-back');
+
+    function loadSetting(key, fallback) {
+      try { return localStorage.getItem(key) || fallback; } catch (err) { return fallback; }
+    }
+    function saveSetting(key, value) {
+      try { localStorage.setItem(key, value); } catch (err) {}
+    }
+
+    const settings = {
+      viewMode: loadSetting('bv-view-mode', 'continuous'),
+      zoom: loadSetting('bv-zoom', 'fit'),
+      transition: loadSetting('bv-transition', 'dissolve')
+    };
+
+    // Versi dibaca dari package.json
+    try {
+      document.getElementById('about-version').textContent = 'Version ' + require('./package.json').version;
+    } catch (err) {}
+
+    // Terapkan pengaturan saat aplikasi dibuka
+    viewMode = settings.viewMode;
+    document.getElementById('view-mode').value = viewMode;
+    transitionEffect = settings.transition;
+    transitionSelect.value = transitionEffect;
+
+    document.getElementById('set-view-mode').value = settings.viewMode;
+    document.getElementById('set-zoom').value = settings.zoom;
+    document.getElementById('set-transition').value = settings.transition;
+
+    function applyDefaultZoom() {
+      customZoomOption.textContent = 'Custom Size...';
+      if (settings.zoom === 'fit') {
+        zoomMode = 'fit';
+        zoomSelect.value = 'fit';
+        previousZoomValue = 'fit';
+      } else {
+        zoomMode = 'numeric';
+        customZoomFactor = parseFloat(settings.zoom);
+        zoomSelect.value = settings.zoom;
+        previousZoomValue = settings.zoom;
+      }
+    }
+    applyDefaultZoom();
+
+    // Simpan perubahan di halaman Settings
+    document.getElementById('set-view-mode').addEventListener('change', (e) => {
+      settings.viewMode = e.target.value;
+      saveSetting('bv-view-mode', e.target.value);
+    });
+    document.getElementById('set-zoom').addEventListener('change', (e) => {
+      settings.zoom = e.target.value;
+      saveSetting('bv-zoom', e.target.value);
+    });
+    document.getElementById('set-transition').addEventListener('change', (e) => {
+      settings.transition = e.target.value;
+      saveSetting('bv-transition', e.target.value);
+    });
+    document.getElementById('set-thumbs').addEventListener('change', (e) => {
+      setThumbsVisible(e.target.checked, false);
+      saveSetting('bv-thumbs', e.target.checked ? '1' : '0');
+    });
+
+    // Buka / tutup halaman Settings
+    let savedScroll = { top: 0, left: 0, thumbs: 0 };
+
+    function openSettings() {
+      if (activeMode !== 'normal') return;
+      closeCombo();
+      savedScroll = { top: readerContainer.scrollTop, left: readerContainer.scrollLeft, thumbs: thumbPanel.scrollTop };
+      document.getElementById('set-thumbs').checked = !thumbPanel.classList.contains('collapsed');
+      document.body.classList.add('in-settings');
+      document.querySelector('.settings-layout').scrollTop = 0;
+      playEnterAnimation(settingsPage);
+    }
+
+    function closeSettings() {
+      if (!document.body.classList.contains('in-settings')) return;
+      closeCombo();
+      document.body.classList.remove('in-settings');
+      readerContainer.scrollTop = savedScroll.top;
+      readerContainer.scrollLeft = savedScroll.left;
+      thumbPanel.scrollTop = savedScroll.thumbs;
+      if (zoomMode === 'fit') renderReader(false, false);
+    }
+
+    settingsPage.addEventListener('animationend', (e) => {
+      if (e.target === settingsPage) settingsPage.classList.remove('mode-enter');
+    });
+    btnSettings.addEventListener('click', openSettings);
+    btnBack.addEventListener('click', closeSettings);
+    ipcRenderer.on('open-pdf', closeSettings);
+
+    // Di halaman Settings: Esc = kembali, dan pintasan slide show / navigasi halaman dinonaktifkan
+    window.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('in-settings')) return;
+      if (e.key === 'Escape') {
+        closeSettings();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      } else if (['F5', 'ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp', ' '].includes(e.key)) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    // ===== Zoom mulus: Ctrl + Scroll mouse dan pinch touchpad =====
+    // Saat digerakkan, halaman di-zoom langsung (halus). Setelah berhenti, PDF dirender ulang supaya tajam.
+    let zoomTarget = null, zoomShown = null, zoomStart = null;
+    let zoomRaf = 0, zoomIdleTimer = null, zoomCommitting = false;
+    const zoomPivot = { x: 0, y: 0 };
+
+    function currentZoomFactor() {
+      return zoomMode === 'fit' ? lastScale / BASE_SCALE : customZoomFactor;
+    }
+    function applyLiveZoom() {
+      const el = readerContainer;
+      const cx = (el.scrollLeft + zoomPivot.x) / Math.max(1, el.scrollWidth);
+      const cy = (el.scrollTop + zoomPivot.y) / Math.max(1, el.scrollHeight);
+      const ratio = zoomShown / zoomStart;
+      el.querySelectorAll('.page-wrapper, #single-stage').forEach((n) => { n.style.zoom = ratio; });
+      el.scrollLeft = cx * el.scrollWidth - zoomPivot.x;
+      el.scrollTop = cy * el.scrollHeight - zoomPivot.y;
+    }
+    function zoomTick() {
+      zoomRaf = 0;
+      const diff = zoomTarget - zoomShown;
+      zoomShown = Math.abs(diff) < 0.0008 ? zoomTarget : zoomShown + diff * 0.3;
+      applyLiveZoom();
+      if (zoomShown !== zoomTarget) zoomRaf = requestAnimationFrame(zoomTick);
+    }
+
+    readerContainer.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      if (!pdfDoc || activeMode !== 'normal' || zoomCommitting) return;
+
+      if (zoomStart == null) {
+        zoomStart = zoomShown = zoomTarget = currentZoomFactor();
+      }
+      const rect = readerContainer.getBoundingClientRect();
+      zoomPivot.x = e.clientX - rect.left;
+      zoomPivot.y = e.clientY - rect.top;
+
+      zoomTarget = Math.max(0.1, Math.min(5, zoomTarget * Math.exp(-e.deltaY * 0.0025)));
+      if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomTick);
+
+      clearTimeout(zoomIdleTimer);
+      zoomIdleTimer = setTimeout(commitWheelZoom, 160);
+    }, { passive: false });
+
+    async function commitWheelZoom() {
+      if (zoomStart == null || !pdfDoc) return;
+      cancelAnimationFrame(zoomRaf); zoomRaf = 0;
+      zoomShown = zoomTarget;
+      applyLiveZoom();
+
+      const z = zoomTarget;
+      const el = readerContainer;
+      const cx = (el.scrollLeft + zoomPivot.x) / Math.max(1, el.scrollWidth);
+      const cy = (el.scrollTop + zoomPivot.y) / Math.max(1, el.scrollHeight);
+
+      zoomCommitting = true;
+      zoomMode = 'numeric';
+      customZoomFactor = z;
+      customZoomOption.textContent = `Custom (${Math.round(z * 100)}%)`;
+      zoomSelect.value = 'custom';
+      previousZoomValue = 'custom';
+
+      scrollSyncLock = Infinity;
+      await renderReader(false, false);
+      el.querySelectorAll('.page-wrapper, #single-stage').forEach((n) => { n.style.zoom = ''; });
+      el.scrollLeft = cx * el.scrollWidth - zoomPivot.x;
+      el.scrollTop = cy * el.scrollHeight - zoomPivot.y;
+      scrollSyncLock = Date.now() + 300;
+
+      zoomStart = zoomShown = zoomTarget = null;
+      zoomCommitting = false;
+    }
   </script>
 </body>
 </html>
