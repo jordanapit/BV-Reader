@@ -4,6 +4,9 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 const path = require('path');
 const fs = require('fs');
 
+let isQuitting = false;
+app.on('before-quit', () => { isQuitting = true; });
+
 // ===== Multi window: setiap PDF punya jendela utama + jendela presentasi sendiri =====
 // Kuncinya adalah webContents.id jendela utama.
 const windows = new Map(); // id -> { main, presenter, wasMaximized, pendingPdf }
@@ -147,7 +150,7 @@ function createHiddenPresentationWindow(ctx) {
   });
 
   presenter.on('close', (e) => {
-    if (ctx.main && !ctx.main.isDestroyed()) {
+    if (!isQuitting && ctx.main && !ctx.main.isDestroyed()) {
       e.preventDefault();
       stopSlideshowRoutine(ctx);
     }
@@ -311,3 +314,62 @@ ipcMain.on('set-theme', (event, theme) => {
 ipcMain.handle('get-accent-color', () => {
   return '#' + systemPreferences.getAccentColor().slice(0, 6);
 });
+
+
+// ===== Pembaruan aplikasi (GitHub Releases) =====
+let autoUpdater = null;
+try { autoUpdater = require('electron-updater').autoUpdater; }
+catch (err) { console.warn('electron-updater belum terpasang:', err.message); }
+
+let updateState = { state: 'idle' };
+let lastCheckManual = false;
+
+function broadcastUpdate(payload) {
+  updateState = payload;
+  allMainWindows().forEach(w => w.webContents.send('update-status', payload));
+}
+
+function setupAutoUpdater() {
+  if (!autoUpdater) return;
+  autoUpdater.autoDownload = false;          // unduh hanya setelah pengguna menekan Download
+  autoUpdater.autoInstallOnAppQuit = true;   // kalau memilih "Later", terpasang saat aplikasi ditutup
+  autoUpdater.on('checking-for-update', () => broadcastUpdate({ state: 'checking', manual: lastCheckManual }));
+  autoUpdater.on('update-available', (info) => broadcastUpdate({ state: 'available', version: info.version, manual: lastCheckManual }));
+  autoUpdater.on('update-not-available', () => broadcastUpdate({ state: 'none', manual: lastCheckManual }));
+  autoUpdater.on('download-progress', (p) => broadcastUpdate({ state: 'downloading', percent: Math.round(p.percent || 0), version: updateState.version }));
+  autoUpdater.on('update-downloaded', (info) => broadcastUpdate({ state: 'ready', version: info.version }));
+  autoUpdater.on('error', (err) => broadcastUpdate({ state: 'error', message: err && err.message ? err.message : String(err), manual: lastCheckManual }));
+}
+
+ipcMain.on('update-check', (event, opts) => {
+  lastCheckManual = !!(opts && opts.manual);
+  if (!autoUpdater) {
+    broadcastUpdate({ state: 'unsupported', manual: lastCheckManual, message: 'The update component (electron-updater) is not installed.' });
+    return;
+  }
+  if (!app.isPackaged) {
+    broadcastUpdate({ state: 'unsupported', manual: lastCheckManual, message: 'Updates are only available in the installed version of the app.' });
+    return;
+  }
+  autoUpdater.checkForUpdates().catch((err) => {
+    broadcastUpdate({ state: 'error', message: err && err.message ? err.message : String(err), manual: lastCheckManual });
+  });
+});
+
+ipcMain.on('update-download', () => {
+  if (!autoUpdater) return;
+  broadcastUpdate({ state: 'downloading', percent: 0, version: updateState.version });
+  autoUpdater.downloadUpdate().catch((err) => {
+    broadcastUpdate({ state: 'error', message: err && err.message ? err.message : String(err) });
+  });
+});
+
+ipcMain.on('update-install', () => {
+  if (!autoUpdater) return;
+  isQuitting = true;
+  autoUpdater.quitAndInstall(true, true); // pasang senyap (tanpa wizard), lalu jalankan ulang aplikasi
+});
+
+ipcMain.handle('get-update-state', () => updateState);
+
+app.whenReady().then(setupAutoUpdater);

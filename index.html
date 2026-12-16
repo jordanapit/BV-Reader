@@ -845,6 +845,24 @@
     .setting-desc { font-size: 12px; color: var(--winui-text-secondary); margin-top: 2px; }
     .setting-card button.combo { min-width: 230px; }
 
+    #update-toast {
+      position: fixed; top: 136px; right: 20px; z-index: 15000; display: none; align-items: center; gap: 20px;
+      max-width: min(560px, calc(100vw - 40px)); padding: 14px 16px; border-radius: 8px;
+      background: var(--winui-flyout-bg); border: 1px solid var(--winui-border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.1);
+      -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+    }
+    body.in-settings #update-toast { top: 52px; }
+    #update-toast.show { display: flex; animation: update-toast-in 0.32s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+    @keyframes update-toast-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+    #update-toast .ut-text { flex: 1; min-width: 0; }
+    #update-toast .ut-title { font-size: 14px; color: var(--winui-text-primary); }
+    #update-toast .ut-desc { font-size: 12px; color: var(--winui-text-secondary); margin-top: 2px; }
+    #update-toast .ut-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    #update-toast .ut-progress { height: 3px; margin-top: 10px; border-radius: 2px; overflow: hidden; background: var(--winui-border-strong); }
+    #update-toast .ut-progress > div { height: 100%; width: 0; background: var(--winui-accent); transition: width 0.25s linear; }
+    #update-toast.downloading { min-width: 260px; }
+
     .settings-layout::-webkit-scrollbar { width: 14px; }
     .settings-layout::-webkit-scrollbar-thumb { border-left: 5px solid transparent; border-right: 5px solid transparent; border-radius: 7px; background-clip: padding-box; }
 
@@ -1033,6 +1051,16 @@
           <select id="select-audience-monitor"></select>
         </div>
 
+        <h2 class="settings-section">Updates</h2>
+        <div class="setting-card">
+          <div><div class="setting-title">Check for updates automatically</div><div class="setting-desc">Look for a new version on GitHub when the app starts (at most once a day)</div></div>
+          <label class="switch"><input type="checkbox" id="set-auto-update"><span class="track"></span></label>
+        </div>
+        <div class="setting-card">
+          <div><div class="setting-title">Software update</div><div class="setting-desc" id="update-status-desc">Check whether a newer version is available on GitHub</div></div>
+          <button id="btn-check-update">Check for updates</button>
+        </div>
+
       </div>
 
       <div class="settings-about">
@@ -1046,6 +1074,9 @@
       </div>
     </div>
   </div>
+
+  <!-- TOAST PEMBARUAN APLIKASI -->
+  <div id="update-toast"></div>
 
   <!-- PRESENTER VIEW CONTAINER (DUAL MONITOR) -->
   <div id="presenter-container">
@@ -2569,6 +2600,107 @@
     btnSettings.addEventListener('click', openSettings);
     btnBack.addEventListener('click', closeSettings);
     ipcRenderer.on('open-pdf', closeSettings);
+
+    // =========================================================
+    // PEMBARUAN APLIKASI (GitHub Releases)
+    // =========================================================
+    const updateToast = document.getElementById('update-toast');
+    const updateDesc = document.getElementById('update-status-desc');
+    const btnCheckUpdate = document.getElementById('btn-check-update');
+    const setAutoUpdate = document.getElementById('set-auto-update');
+    const UPDATE_DESC_DEFAULT = 'Check whether a newer version is available on GitHub';
+    let currentVersion = '';
+    try { currentVersion = require('./package.json').version; } catch (err) {}
+
+    setAutoUpdate.checked = loadSetting('bv-auto-update', '1') === '1';
+    setAutoUpdate.addEventListener('change', () => saveSetting('bv-auto-update', setAutoUpdate.checked ? '1' : '0'));
+
+    function showUpdateToast(cls, title, desc, buttonsHtml, extraHtml = '') {
+      updateToast.className = 'show ' + cls;
+      updateToast.innerHTML =
+        `<div class="ut-text"><div class="ut-title"></div><div class="ut-desc"></div>${extraHtml}</div>` +
+        `<div class="ut-actions">${buttonsHtml}</div>`;
+      updateToast.querySelector('.ut-title').textContent = title;
+      updateToast.querySelector('.ut-desc').textContent = desc;
+    }
+    function hideUpdateToast() { updateToast.className = ''; updateToast.innerHTML = ''; }
+
+    function handleUpdateStatus(st) {
+      switch (st.state) {
+        case 'checking':
+          if (st.manual) { updateDesc.textContent = 'Checking for updates...'; btnCheckUpdate.disabled = true; }
+          break;
+        case 'available':
+          btnCheckUpdate.disabled = false;
+          updateDesc.textContent = `Version ${st.version} is available on GitHub`;
+          showUpdateToast('available', `Version ${st.version} is available`, 'A newer version is available on GitHub',
+            '<button class="primary" id="ut-download">Download</button><button class="icon-btn" id="ut-close" title="Close"><span class="icon">&#xE711;</span></button>');
+          document.getElementById('ut-download').onclick = () => {
+            ipcRenderer.send('update-download');
+            handleUpdateStatus({ state: 'downloading', percent: 0, version: st.version });
+          };
+          document.getElementById('ut-close').onclick = hideUpdateToast;
+          break;
+        case 'none':
+          btnCheckUpdate.disabled = false;
+          if (st.manual) updateDesc.textContent = `You're up to date (version ${currentVersion})`;
+          break;
+        case 'downloading': {
+          const pct = Math.max(0, Math.min(100, st.percent || 0));
+          updateDesc.textContent = `Downloading update... ${pct}%`;
+          btnCheckUpdate.disabled = true;
+          if (!updateToast.classList.contains('downloading')) {
+            showUpdateToast('downloading', 'Updating BV Reader', `Downloading update... ${pct}%`, '',
+              '<div class="ut-progress"><div></div></div>');
+          } else {
+            updateToast.querySelector('.ut-desc').textContent = `Downloading update... ${pct}%`;
+          }
+          updateToast.querySelector('.ut-progress > div').style.width = pct + '%';
+          break;
+        }
+        case 'ready':
+          btnCheckUpdate.disabled = false;
+          updateDesc.textContent = `Version ${st.version} is ready to install`;
+          showUpdateToast('ready', 'Update ready to install', 'Restart the app to apply the update',
+            '<button class="primary" id="ut-restart">Restart App</button><button id="ut-later">Later</button>');
+          document.getElementById('ut-restart').onclick = () => ipcRenderer.send('update-install');
+          document.getElementById('ut-later').onclick = hideUpdateToast;
+          break;
+        case 'unsupported':
+        case 'error':
+          btnCheckUpdate.disabled = false;
+          if (updateToast.classList.contains('downloading')) {
+            showUpdateToast('error', 'Update failed', st.message || 'Something went wrong while downloading the update.',
+              '<button class="icon-btn" id="ut-close" title="Close"><span class="icon">&#xE711;</span></button>');
+            document.getElementById('ut-close').onclick = hideUpdateToast;
+            updateDesc.textContent = UPDATE_DESC_DEFAULT;
+          } else if (st.manual) {
+            updateDesc.textContent = st.state === 'unsupported' ? st.message : 'Could not check for updates. Please try again later.';
+          } else {
+            updateDesc.textContent = UPDATE_DESC_DEFAULT;
+          }
+          break;
+      }
+    }
+
+    ipcRenderer.on('update-status', (e, st) => {
+      if (st.state === 'none' || st.state === 'available') saveSetting('bv-last-update-check', String(Date.now()));
+      handleUpdateStatus(st);
+    });
+    btnCheckUpdate.addEventListener('click', () => ipcRenderer.send('update-check', { manual: true }));
+
+    // Jendela baru menyalin status pembaruan yang sedang berjalan
+    ipcRenderer.invoke('get-update-state').then((st) => {
+      if (st && ['available', 'downloading', 'ready'].includes(st.state)) handleUpdateStatus(st);
+    }).catch(() => {});
+
+    // Cek otomatis: hanya di jendela pertama, sekali sehari
+    if (!document.documentElement.classList.contains('no-splash') && setAutoUpdate.checked) {
+      const last = parseInt(loadSetting('bv-last-update-check', '0'), 10) || 0;
+      if (Date.now() - last > 24 * 60 * 60 * 1000) {
+        setTimeout(() => ipcRenderer.send('update-check', { manual: false }), 6000);
+      }
+    }
 
     // Di halaman Settings: Esc = kembali, dan pintasan slide show / navigasi halaman dinonaktifkan
     window.addEventListener('keydown', (e) => {

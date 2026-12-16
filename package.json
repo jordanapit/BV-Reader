@@ -24,7 +24,14 @@
       "runAfterFinish": true,
       "createDesktopShortcut": false,
       "createStartMenuShortcut": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "jordanapit",
+        "repo": "BV-Reader"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -32,6 +39,7 @@
   },
   "dependencies": {
     "pdfjs-dist": "3.11.174",
-    "tesseract.js": "^5.1.1"
+    "tesseract.js": "^5.1.1",
+    "electron-updater": "^6.3.9"
   }
 }
