@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script>if (!/[?&]splash=1/.test(location.search)) document.documentElement.classList.add('no-splash');</script>
   <title>BV Reader</title>
   <link rel="stylesheet" href="./node_modules/pdfjs-dist/web/pdf_viewer.css">
   <style>
@@ -324,6 +325,18 @@
       border: 1px solid var(--winui-border-strong);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
+    .combo-flyout { animation: flyout-open 0.26s cubic-bezier(0.1, 0.9, 0.2, 1) backwards; }
+    .combo-flyout.above { animation-name: flyout-open-up; }
+    .combo-flyout.closing { animation: flyout-close 0.1s linear forwards; pointer-events: none; }
+    @keyframes flyout-open {
+      from { clip-path: inset(0 0 100% 0 round 8px); transform: translateY(-10px); opacity: 0.4; }
+      to   { clip-path: inset(0 0 0 0 round 8px); transform: none; opacity: 1; }
+    }
+    @keyframes flyout-open-up {
+      from { clip-path: inset(100% 0 0 0 round 8px); transform: translateY(10px); opacity: 0.4; }
+      to   { clip-path: inset(0 0 0 0 round 8px); transform: none; opacity: 1; }
+    }
+    @keyframes flyout-close { to { opacity: 0; } }
     .combo-item {
       position: relative;
       padding: 7px 14px 7px 16px;
@@ -424,6 +437,8 @@
       border-radius: 2px;
       overflow: hidden;
     }
+    #single-stage { isolation: isolate; }
+    .stage-layer.blend-add { mix-blend-mode: plus-lighter; }
     .stage-layer.dissolve-anim {
       transition: opacity 0.42s ease-in-out;
     }
@@ -438,7 +453,7 @@
       cursor: text;
     }
     .textLayer ::selection {
-      background: rgba(255, 235, 59, 0.65) !important;
+      background: rgba(0, 120, 215, 0.32) !important;
       color: transparent;
       mix-blend-mode: normal;
     }
@@ -704,13 +719,18 @@
       display: inline-flex;
       gap: 1px;
     }
+    .split-btn button.cmd {
+      flex-direction: row; align-items: center; gap: 8px;
+      height: 40px; min-height: 0; padding-top: 0; padding-bottom: 0;
+    }
     .split-btn button.cmd:first-child {
+      padding-left: 12px; padding-right: 12px;
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
     }
     .split-btn button.split-arrow {
       min-width: 24px;
-      padding: 6px 4px;
+      padding: 0 4px;
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
     }
@@ -801,6 +821,7 @@
       transition: opacity 0.3s ease;
     }
     #splash.hide { opacity: 0; pointer-events: none; }
+    html.no-splash #splash { display: none; }
     .splash-logo { width: 128px; height: 128px; }
     .app-enter { animation: app-enter 0.45s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
     @keyframes app-enter { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
@@ -1073,7 +1094,9 @@
     webFrame.setVisualZoomLevelLimits(1, 1); // cegah Chromium ikut men-zoom seluruh jendela saat pinch
 
     // Splash screen: tampil 2,5 detik, lalu area utama masuk
-    setTimeout(() => {
+    if (document.documentElement.classList.contains('no-splash')) {
+      document.getElementById('splash').remove(); // jendela ke-2 dst: langsung tampil tanpa splash
+    } else setTimeout(() => {
       const splash = document.getElementById('splash');
       splash.classList.add('hide');
       ['toolbar', 'main-area'].forEach((id, i) => {
@@ -1189,7 +1212,7 @@
         }
 
         if (filePath) {
-          await loadPdfSource(filePath, path.basename(filePath));
+          openPdfPath(filePath);
         } else {
           const arrayBuffer = await file.arrayBuffer();
           await loadPdfSource({ data: new Uint8Array(arrayBuffer) }, rawName || 'Document.pdf');
@@ -1197,9 +1220,16 @@
       }
     });
 
+    // Jendela masih kosong -> buka di sini. Sudah ada PDF -> buka di jendela baru.
+    function openPdfPath(filePath) {
+      if (pdfDoc) ipcRenderer.send('open-pdf-new-window', filePath);
+      else loadPdfSource(filePath, path.basename(filePath));
+    }
+
     async function loadPdfSource(source, explicitFileName = null) {
       if (!source) return;
       showLoading();
+      ocrCache.clear();
       currentPdfSource = source;
 
       const displayFileName = explicitFileName || (typeof source === 'string' ? path.basename(source) : 'Document.pdf');
@@ -1237,7 +1267,7 @@
 
     document.getElementById('btn-open').addEventListener('click', async () => {
       const filePath = await ipcRenderer.invoke('open-file-dialog');
-      if (filePath) await loadPdfSource(filePath, path.basename(filePath));
+      if (filePath) openPdfPath(filePath);
     });
 
     transitionSelect.addEventListener('change', (e) => {
@@ -1297,6 +1327,199 @@
       return s;
     }
 
+    // ===== Smart text detection (OCR) untuk teks di dalam gambar =====
+    let Tesseract = null;
+    try { Tesseract = require('./node_modules/tesseract.js/dist/tesseract.min.js'); }
+    catch (err) { console.warn('OCR tidak aktif (tesseract.js belum terpasang):', err.message); }
+
+    const ocrCache = new Map();      // nomor halaman -> baris & kata hasil OCR (koordinat 0..1)
+    const ocrJobs = new WeakMap();   // text layer -> tugas OCR
+    const ocrVisible = new WeakSet();
+    let ocrWorkerPromise = null;
+    let ocrQueue = Promise.resolve();
+
+    let ocrToastTimer = null;
+    function showOcrToast(text, autoHideMs = 0) {
+      let t = document.getElementById('ocr-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'ocr-toast';
+        t.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:20000;max-width:420px;padding:10px 14px;' +
+          'border-radius:8px;font-size:12px;background:var(--winui-flyout-bg);color:var(--winui-text-primary);' +
+          'border:1px solid var(--winui-border-strong);box-shadow:0 4px 16px rgba(0,0,0,0.25);pointer-events:none;';
+        document.body.appendChild(t);
+      }
+      t.textContent = text;
+      t.style.display = 'block';
+      clearTimeout(ocrToastTimer);
+      if (autoHideMs) ocrToastTimer = setTimeout(hideOcrToast, autoHideMs);
+    }
+    function hideOcrToast() {
+      const t = document.getElementById('ocr-toast');
+      if (t) t.style.display = 'none';
+    }
+
+    function localUrl(rel) { return new URL(rel, window.location.href).href; }
+
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        ocrWorkerPromise = Tesseract.createWorker(['eng', 'ind'], 1, {
+          workerPath: localUrl('./node_modules/tesseract.js/dist/worker.min.js'),
+          corePath: localUrl('./node_modules/tesseract.js-core/'),
+          langPath: localUrl('./tessdata/'),
+          gzip: false,
+          workerBlobURL: false,
+          cacheMethod: 'none'
+        }).catch((err) => { ocrWorkerPromise = null; throw err; });
+      }
+      return ocrWorkerPromise;
+    }
+
+    async function ocrRecognizePage(page, pageNumber) {
+      if (ocrCache.has(pageNumber)) return ocrCache.get(pageNumber);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.max(1, Math.min(4, 2400 / Math.max(base.width, base.height)));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      const worker = await getOcrWorker();
+      const { data } = await worker.recognize(canvas);
+      const W = canvas.width, H = canvas.height;
+      canvas.width = canvas.height = 0;
+
+      const lines = (data.lines || []).map((l) => {
+        // hanya kata yang mengandung huruf/angka dan cukup yakin (garis tabel / coretan sering terbaca "|", "l", dsb.)
+        let ws = (l.words || []).filter((w) => w.text && /[\p{L}\p{N}]/u.test(w.text) && w.confidence >= 60);
+        ws = ws.filter((w) => {
+          const bw = w.bbox.x1 - w.bbox.x0, bh = w.bbox.y1 - w.bbox.y0;
+          if (bw <= 0 || bh <= 0) return false;
+          if (bh > H * 0.05) return false;                       // terlalu tinggi untuk satu baris teks
+          if (w.text.trim().length < 4 && bh > bw * 1.3) return false; // pendek tapi tinggi = garis vertikal
+          return true;
+        });
+        if (ws.length >= 2) {                                    // buang kata yang jauh lebih tinggi dari rata-rata baris
+          const hs = ws.map((w) => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+          const med = hs[Math.floor(hs.length / 2)];
+          ws = ws.filter((w) => (w.bbox.y1 - w.bbox.y0) <= med * 2.2);
+        }
+        return { words: ws.map((w) => ({ t: w.text.trim(), x0: w.bbox.x0 / W, y0: w.bbox.y0 / H, x1: w.bbox.x1 / W, y1: w.bbox.y1 / H })) };
+      }).filter((l) => l.words.length);
+      ocrCache.set(pageNumber, lines);
+      return lines;
+    }
+
+    // Membuat teks transparan (bisa disorot) di atas gambar, kecuali di area yang sudah punya teks asli
+    function buildOcrLayer(div, lines, realBoxes, W, H) {
+      if (!W || !H) return;
+      const covered = (w) => {
+        const area = (w.x1 - w.x0) * (w.y1 - w.y0);
+        if (area <= 0) return true;
+        let sum = 0;
+        for (const b of realBoxes) {
+          const iw = Math.min(w.x1, b[2]) - Math.max(w.x0, b[0]);
+          const ih = Math.min(w.y1, b[3]) - Math.max(w.y0, b[1]);
+          if (iw > 0 && ih > 0) sum += iw * ih;
+        }
+        return sum / area > 0.35;
+      };
+      const made = [];
+      for (const line of lines) {
+        const ws = line.words.filter((w) => !covered(w));
+        if (!ws.length) continue;
+        const x0 = Math.min(...ws.map((w) => w.x0)), x1 = Math.max(...ws.map((w) => w.x1));
+        const y0 = Math.min(...ws.map((w) => w.y0)), y1 = Math.max(...ws.map((w) => w.y1));
+        const h = Math.max(4, (y1 - y0) * H);
+        const span = document.createElement('span');
+        span.className = 'ocr-text';
+        span.textContent = ws.map((w) => w.t).join(' ');
+        span.style.cssText = `position:absolute;left:${x0 * W}px;top:${y0 * H}px;font-size:${h * 0.95}px;` +
+          `line-height:${h}px;font-family:sans-serif;white-space:pre;color:transparent;transform-origin:0 0;`;
+        div.appendChild(span);
+        made.push([span, (x1 - x0) * W]);
+      }
+      made.forEach((m) => { m[0]._w = m[0].offsetWidth; });
+      made.forEach(([span, target]) => { if (span._w > 0) span.style.transform = `scaleX(${target / span._w})`; });
+      div.dataset.ocr = 'done';
+    }
+
+    const ocrObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const div = en.target;
+        if (!en.isIntersecting) { ocrVisible.delete(div); return; }
+        ocrVisible.add(div);
+        const job = ocrJobs.get(div);
+        if (!job || job.started) return;
+        job.started = true;
+        ocrQueue = ocrQueue.then(async () => {
+          if (!div.isConnected || !ocrVisible.has(div) || job.doc !== pdfDoc || ocrJobs.get(div) !== job) {
+            job.started = false; // belum sempat diproses, coba lagi saat halaman terlihat lagi
+            return;
+          }
+          showOcrToast(`Detecting text in images (page ${job.pageNumber})...`);
+          const lines = await ocrRecognizePage(job.page, job.pageNumber);
+          hideOcrToast();
+          if (ocrJobs.get(div) === job && div.isConnected) {
+            buildOcrLayer(div, lines, job.realBoxes, job.W, job.H);
+            ocrJobs.delete(div);
+            ocrObserver.unobserve(div);
+          }
+        }).catch((err) => {
+          job.started = false;
+          console.error('OCR gagal:', err);
+          showOcrToast('OCR failed: ' + (err && err.message ? err.message : err), 9000);
+        });
+      });
+    }, { threshold: 0.2 });
+
+    async function attachOcr(page, pageNumber, div, viewport, textContent) {
+      if (!Tesseract) return;
+      const items = textContent.items.filter((i) => typeof i.str === 'string' && i.str.trim());
+      const chars = items.reduce((n, i) => n + i.str.trim().length, 0);
+      let hasImages = false;
+      try {
+        const ops = await page.getOperatorList();
+        const O = pdfjsLib.OPS;
+        const imgOps = [O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject,
+          O.paintImageXObjectRepeat, O.paintImageMaskXObjectRepeat, O.paintJpegXObject].filter((v) => v !== undefined);
+        hasImages = ops.fnArray.some((f) => imgOps.includes(f));
+      } catch (err) {}
+      if (!hasImages && chars >= 20) return; // halaman teks biasa: OCR tidak perlu
+
+      const pageH = (page.view[3] - page.view[1]) || 842;
+      const saneItems = items.filter((i) => i.height / pageH < 0.06 && /[\p{L}\p{N}]/u.test(i.str));
+      const realBoxes = saneItems.map((i) => {
+        const r = viewport.convertToViewportRectangle([i.transform[4], i.transform[5], i.transform[4] + i.width, i.transform[5] + i.height]);
+        return [Math.min(r[0], r[2]) / viewport.width, Math.min(r[1], r[3]) / viewport.height,
+                Math.max(r[0], r[2]) / viewport.width, Math.max(r[1], r[3]) / viewport.height];
+      });
+      if (ocrCache.has(pageNumber)) { buildOcrLayer(div, ocrCache.get(pageNumber), realBoxes, viewport.width, viewport.height); return; }
+      ocrJobs.set(div, { page, pageNumber, realBoxes, W: viewport.width, H: viewport.height, doc: pdfDoc, started: false });
+      ocrObserver.observe(div);
+    }
+
+    // Beberapa PDF hasil scan membawa "teks" ngawur (garis tabel terbaca sebagai huruf raksasa).
+    // Item teks yang bentuknya tidak masuk akal dibuang sebelum text layer dibuat.
+    function cleanTextContent(textContent, page) {
+      const pageH = (page.view[3] - page.view[1]) || 842;
+      const items = textContent.items.filter((i) => {
+        if (typeof i.str !== 'string') return true;            // penanda struktur: biarkan
+        const txt = i.str.trim();
+        if (!txt) return true;                                 // spasi / akhir baris: biarkan
+        const h = i.height, w = Math.max(i.width, 0.01), rel = h / pageH;
+        if (rel > 0.06 && h > w * 2) return false;             // raksasa dan ramping
+        if (txt.length <= 3 && h > w * 1.8 && rel > 0.02) return false; // pendek tapi tinggi = garis
+        if (!/[\p{L}\p{N}]/u.test(txt) && rel > 0.02) return false;     // bukan huruf/angka
+        return true;
+      });
+      return { ...textContent, items };
+    }
+
     async function renderPageHiDPI(pageNumber, targetCanvas, cssScale, textLayerDiv = null) {
       const page = await pdfDoc.getPage(pageNumber);
       const finalScale = cssScale || calculatePageScale(page);
@@ -1342,11 +1565,12 @@
 
         const textContent = await page.getTextContent();
         await pdfjsLib.renderTextLayer({
-          textContentSource: textContent,
+          textContentSource: cleanTextContent(textContent, page),
           container: textLayerDiv,
           viewport: viewport,
           textDivs: []
         }).promise;
+        attachOcr(page, pageNumber, textLayerDiv, viewport, textContent).catch(() => {});
       }
 
       return { cssWidth, cssHeight };
@@ -1405,7 +1629,7 @@
     function finishStageTransition() {
       clearTimeout(stageTransitionTimer);
       stageLayers.forEach((s, i) => {
-        s.layer.classList.remove('dissolve-anim');
+        s.layer.classList.remove('dissolve-anim', 'blend-add');
         s.layer.style.opacity = i === activeLayerIdx ? '1' : '0';
         s.layer.style.zIndex = i === activeLayerIdx ? '2' : '1';
       });
@@ -1427,11 +1651,26 @@
         dims = await renderPageHiDPI(currentPage, targetObj.canvas, null, targetObj.textLayer);
       }
 
+      const prevDims = prevObj.dims;
+      if (dims) targetObj.dims = dims;
       if (dims) {
         stageContainer.style.visibility = 'visible';
         hideLoading();
-        stageContainer.style.width = `${dims.cssWidth}px`;
-        stageContainer.style.height = `${dims.cssHeight}px`;
+        if (isFullscreen) {
+          // Panggung = seluruh layar; tiap slide dipusatkan sendiri, jadi slide lama tidak ikut bergeser
+          const boxW = window.innerWidth, boxH = window.innerHeight;
+          stageContainer.style.width = `${boxW}px`;
+          stageContainer.style.height = `${boxH}px`;
+          stageContainer.style.overflow = 'hidden';
+          targetObj.layer.style.left = `${Math.round((boxW - dims.cssWidth) / 2)}px`;
+          targetObj.layer.style.top = `${Math.round((boxH - dims.cssHeight) / 2)}px`;
+        } else {
+          stageContainer.style.width = `${dims.cssWidth}px`;
+          stageContainer.style.height = `${dims.cssHeight}px`;
+          stageContainer.style.overflow = '';
+          targetObj.layer.style.left = '0px';
+          targetObj.layer.style.top = '0px';
+        }
       }
 
       if (!useTransition) {
@@ -1458,8 +1697,15 @@
       targetObj.layer.style.zIndex = '2';
       targetObj.layer.style.opacity = '0';
       void targetObj.layer.offsetWidth;
+      // Dissolve sungguhan: slide lama memudar keluar dan slide baru memudar masuk, dicampur secara
+      // aditif (plus-lighter) sehingga warnanya bercampur mulus dan layar tidak sempat menggelap.
+      targetObj.layer.classList.toggle('blend-add', isDissolve);
       targetObj.layer.classList.toggle('dissolve-anim', isDissolve);
       targetObj.layer.style.opacity = '1';
+      if (isDissolve) {
+        prevObj.layer.classList.add('dissolve-anim');
+        prevObj.layer.style.opacity = '0';
+      }
       activeLayerIdx = nextIdx;
 
       if (isDissolve) {
@@ -1827,7 +2073,9 @@
 
     function closeCombo() {
       if (openCombo) {
-        openCombo.flyout.remove();
+        const closingFlyout = openCombo.flyout;
+        closingFlyout.classList.add('closing');
+        setTimeout(() => closingFlyout.remove(), 110);
         openCombo.button.classList.remove('open');
         openCombo = null;
       }
@@ -1887,6 +2135,7 @@
         let top = rect.bottom + 4;
         if (top + flyout.offsetHeight > window.innerHeight - 8) {
           top = Math.max(8, rect.top - flyout.offsetHeight - 4);
+          flyout.classList.add('above');
         }
         const left = Math.max(8, Math.min(rect.left, window.innerWidth - flyout.offsetWidth - 8));
         flyout.style.left = left + 'px';
@@ -2084,6 +2333,7 @@
       let top = rect.bottom + 4;
       if (top + flyout.offsetHeight > window.innerHeight - 8) {
         top = Math.max(8, rect.top - flyout.offsetHeight - 4);
+          flyout.classList.add('above');
       }
       const left = Math.max(8, Math.min(rect.left, window.innerWidth - flyout.offsetWidth - 8));
       flyout.style.left = left + 'px';

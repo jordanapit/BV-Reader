@@ -31,6 +31,7 @@
     "electron-builder": "^24.13.3"
   },
   "dependencies": {
-    "pdfjs-dist": "3.11.174"
+    "pdfjs-dist": "3.11.174",
+    "tesseract.js": "^5.1.1"
   }
 }

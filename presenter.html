@@ -27,6 +27,8 @@
     canvas {
       display: block;
     }
+    body { isolation: isolate; }
+    .slide-layer.blend-add { mix-blend-mode: plus-lighter; }
     body.enter {
       animation: win-enter 0.4s cubic-bezier(0.1, 0.9, 0.2, 1) both;
     }
@@ -122,7 +124,7 @@
     function finishTransition() {
       clearTimeout(transitionTimer);
       layers.forEach((l, i) => {
-        l.div.classList.remove('dissolve-anim');
+        l.div.classList.remove('dissolve-anim', 'blend-add');
         l.div.style.opacity = i === activeIdx ? '1' : '0';
         l.div.style.zIndex = i === activeIdx ? '2' : '1';
       });
@@ -189,6 +191,8 @@
       const targetLayer = layers[nextIdx];
       const prevLayer = layers[activeIdx];
 
+      const prevDims = prevLayer.dims;
+      targetLayer.dims = rendered;
       const c = targetLayer.canvas;
       c.width = rendered.pixelWidth;
       c.height = rendered.pixelHeight;
@@ -218,8 +222,14 @@
         targetLayer.div.style.zIndex = '2';
         targetLayer.div.style.opacity = '0';
         void targetLayer.div.offsetWidth;
+        targetLayer.div.classList.toggle('blend-add', isDissolve);
         targetLayer.div.classList.toggle('dissolve-anim', isDissolve);
         targetLayer.div.style.opacity = '1';
+        // Dissolve sungguhan: lama memudar keluar, baru memudar masuk, dicampur aditif (tanpa menggelap)
+        if (isDissolve) {
+          prevLayer.div.classList.add('dissolve-anim');
+          prevLayer.div.style.opacity = '0';
+        }
         activeIdx = nextIdx;
 
         if (isDissolve) {
