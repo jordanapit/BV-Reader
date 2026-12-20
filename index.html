@@ -89,30 +89,75 @@
       width: 100%;
       display: flex;
       align-items: center;
-      padding-left: 16px;
+      padding-left: 12px;
       padding-right: 145px; /* Ruang untuk native window controls di kanan atas */
       -webkit-app-region: drag;
       background: transparent;
       flex-shrink: 0;
     }
-    .titlebar-text {
-      font-family: 'Segoe UI', sans-serif;
-      font-size: 12.5px;
-      color: var(--winui-text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      letter-spacing: 0.1px;
+    /* ===== Tab dokumen ala WinUI 3 TabView (File Explorer / Notepad) ===== */
+    #titlebar { align-items: flex-end; }
+    #tabstrip { display: flex; align-items: flex-end; align-self: stretch; min-width: 0; flex: 0 1 auto; }
+    #tabs {
+      display: flex; align-items: flex-end; min-width: 0; flex: 0 1 auto;
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+      padding: 0 9px 0 0; margin: 0;
     }
-    #titlebar-brand {
-      font-family: 'Segoe UI', sans-serif;
-      font-weight: 700; /* Segoe UI Bold */
+    #tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      -webkit-app-region: no-drag; position: relative; flex: 0 1 auto; width: 240px; min-width: 44px; max-width: 240px;
+      height: 32px; margin-bottom: 0; padding: 0 6px 0 10px; border-radius: 8px 8px 0 0;
+      border: 1px solid transparent; border-bottom: none;
+      display: flex; align-items: center; gap: 6px; cursor: default;
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
     }
-    #titlebar-filename {
-      font-family: 'Segoe UI', sans-serif;
-      font-weight: 400; /* Segoe UI Regular */
-      color: var(--winui-text-primary);
+    .tab.new { animation: tab-in 0.22s cubic-bezier(0.1, 0.9, 0.2, 1) backwards; }
+    @keyframes tab-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+    .tab:hover { background: color-mix(in srgb, var(--winui-text-primary) 7%, transparent); }
+    .tab.selected { background: var(--winui-card-bg); border-color: var(--winui-border); min-width: 120px; z-index: 1; }
+    .tab:has(+ .tab-sep + .tab.selected) { border-top-right-radius: 0; }
+    .tab.selected + .tab-sep + .tab { border-top-left-radius: 0; }
+    .tab.selected.flush-left::before { display: none; }
+    .tab.selected::before, .tab.selected::after {
+      content: ''; position: absolute; bottom: 0; width: 8px; height: 8px; pointer-events: none;
     }
+    .tab.selected::before { left: -9px; background: radial-gradient(circle at 0 0, transparent 7.5px, var(--winui-card-bg) 8px); }
+    .tab.selected::after { right: -9px; background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--winui-card-bg) 8px); }
+    .tab-icon { font-size: 14px; flex-shrink: 0; color: var(--winui-text-secondary); }
+    .tab.selected .tab-icon { color: var(--winui-accent); }
+    .tab-title {
+      flex: 1; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: var(--winui-text-secondary);
+    }
+    .tab.selected .tab-title, .tab:hover .tab-title { color: var(--winui-text-primary); }
+    .tab.selected .tab-title { font-weight: 600; }
+    .tab-close {
+      width: 22px; height: 22px; flex-shrink: 0; border-radius: 4px; font-size: 10px;
+      display: flex; align-items: center; justify-content: center; opacity: 0; color: var(--winui-text-primary);
+    }
+    .tab.selected .tab-close, .tab:hover .tab-close { opacity: 1; }
+    .tab:not(.selected) .tab-close { display: none; }
+    .tab:not(.selected):hover .tab-close { display: flex; }
+    .tab-close:hover { background: color-mix(in srgb, var(--winui-text-primary) 9%, transparent); }
+    .tab-sep { width: 1px; height: 16px; margin-bottom: 8px; flex-shrink: 0; background: var(--winui-border-strong); transition: opacity 0.1s; }
+    .tab-sep:has(+ .tab.selected), .tab.selected + .tab-sep,
+    .tab-sep:has(+ .tab:hover), .tab:hover + .tab-sep { opacity: 0; }
+    #btn-newtab {
+      -webkit-app-region: no-drag; flex-shrink: 0; width: 32px; height: 28px; margin: 0 0 4px 0; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--winui-text-primary); cursor: default;
+    }
+    #btn-newtab:hover { background: color-mix(in srgb, var(--winui-text-primary) 7%, transparent); }
+    #btn-newtab:active { background: color-mix(in srgb, var(--winui-text-primary) 4%, transparent); }
+
+    #tabs, .tab-sep { -webkit-app-region: no-drag; }
+    body.file-dragging #titlebar { -webkit-app-region: no-drag; }
+    #tab-drop-indicator {
+      display: none; position: fixed; top: 6px; width: 2px; height: 32px; border-radius: 1px;
+      background: var(--winui-accent); z-index: 10000; pointer-events: none;
+    }
+    .tab.drop-target { background: color-mix(in srgb, var(--winui-accent) 22%, transparent); }
+    body.pan-ready, body.pan-ready * { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g fill='white' stroke='black' stroke-width='3' stroke-linejoin='round'><rect x='9' y='14' width='14' height='11' rx='4'/><rect x='9.5' y='6' width='3.2' height='12' rx='1.6'/><rect x='13' y='4' width='3.2' height='14' rx='1.6'/><rect x='16.5' y='4.5' width='3.2' height='13.5' rx='1.6'/><rect x='20' y='7' width='3' height='11' rx='1.5'/><rect x='5.5' y='14' width='3.4' height='9' rx='1.7' transform='rotate(-30 7 18)'/></g><g fill='white'><rect x='9' y='14' width='14' height='11' rx='4'/><rect x='9.5' y='6' width='3.2' height='12' rx='1.6'/><rect x='13' y='4' width='3.2' height='14' rx='1.6'/><rect x='16.5' y='4.5' width='3.2' height='13.5' rx='1.6'/><rect x='20' y='7' width='3' height='11' rx='1.5'/><rect x='5.5' y='14' width='3.4' height='9' rx='1.7' transform='rotate(-30 7 18)'/></g><path d='M13 7V14M16.5 6V14M20 8V14' stroke='black' stroke-width='0.8'/></svg>") 16 16, grab !important; }
+    body.panning, body.panning * { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g fill='white' stroke='black' stroke-width='3' stroke-linejoin='round'><rect x='8' y='13' width='17' height='11' rx='5'/><circle cx='11.5' cy='13.5' r='3'/><circle cx='15.5' cy='12.5' r='3'/><circle cx='19.5' cy='12.5' r='3'/><circle cx='23' cy='14' r='2.8'/></g><g fill='white'><rect x='8' y='13' width='17' height='11' rx='5'/><circle cx='11.5' cy='13.5' r='3'/><circle cx='15.5' cy='12.5' r='3'/><circle cx='19.5' cy='12.5' r='3'/><circle cx='23' cy='14' r='2.8'/></g><path d='M13.5 12V17M17.5 11V17M21.5 12V17' stroke='black' stroke-width='0.8'/></svg>") 16 16, grabbing !important; }
 
     /* Drag & Drop Overlay (Fluent Style) */
     #drop-overlay {
@@ -146,8 +191,9 @@
 
     /* ===== WinUI 3 Command Bar / Toolbar ===== */
     #toolbar {
+      position: relative;
       margin: 0 12px 8px 12px;
-      padding: 6px 10px;
+      padding: 7px 11px;
       min-height: 56px;
       display: flex;
       align-items: center;
@@ -155,9 +201,20 @@
       flex-wrap: wrap;
       flex-shrink: 0;
       background-color: var(--winui-card-bg);
-      border: 1px solid var(--winui-border);
+      border: none;
       border-radius: 8px;
     }
+    /* Garis tepi toolbar digambar terpisah supaya bisa "dilubangi" di bawah tab yang dipilih */
+    #toolbar::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      border: 1px solid var(--winui-border); border-radius: inherit;
+      mask-image: linear-gradient(#000 0 0),
+        linear-gradient(to right, #000 var(--tab-l, 0px), transparent var(--tab-l, 0px), transparent var(--tab-r, 0px), #000 var(--tab-r, 0px));
+      mask-size: 100% calc(100% - 1px), 100% 1px;
+      mask-position: 0 1px, 0 0;
+      mask-repeat: no-repeat;
+    }
+    #toolbar.tab-flush-left { border-top-left-radius: 0; }
     .toolbar-group {
       display: flex;
       align-items: center;
@@ -304,6 +361,10 @@
       padding: 5px 10px 5px 12px;
       text-align: left;
     }
+    button.combo {
+      border-color: color-mix(in srgb, var(--winui-text-primary) 6%, transparent);
+      border-bottom-color: color-mix(in srgb, var(--winui-text-primary) 30%, transparent);
+    }
     .combo-text {
       white-space: nowrap;
       overflow: hidden;
@@ -329,12 +390,12 @@
     .combo-flyout.above { animation-name: flyout-open-up; }
     .combo-flyout.closing { animation: flyout-close 0.1s linear forwards; pointer-events: none; }
     @keyframes flyout-open {
-      from { clip-path: inset(0 0 100% 0 round 8px); transform: translateY(-10px); opacity: 0.4; }
-      to   { clip-path: inset(0 0 0 0 round 8px); transform: none; opacity: 1; }
+      from { clip-path: inset(0 -40px 100% -40px); transform: translateY(-10px); opacity: 0.4; }
+      to   { clip-path: inset(0 -40px -50px -40px); transform: none; opacity: 1; }
     }
     @keyframes flyout-open-up {
-      from { clip-path: inset(100% 0 0 0 round 8px); transform: translateY(10px); opacity: 0.4; }
-      to   { clip-path: inset(0 0 0 0 round 8px); transform: none; opacity: 1; }
+      from { clip-path: inset(100% -40px 0 -40px); transform: translateY(10px); opacity: 0.4; }
+      to   { clip-path: inset(-50px -40px 0 -40px); transform: none; opacity: 1; }
     }
     @keyframes flyout-close { to { opacity: 0; } }
     .combo-item {
@@ -629,11 +690,17 @@
       flex-shrink: 0;
       overflow-x: hidden;
       overflow-y: auto;
-      transition: width 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+      margin: 0 0 12px 12px;
+      border-radius: 8px;
+      background-color: var(--winui-card-bg);
+      box-shadow: inset 0 0 0 1px var(--winui-border);
+      transition: width 0.3s cubic-bezier(0.1, 0.9, 0.2, 1), margin-left 0.3s cubic-bezier(0.1, 0.9, 0.2, 1), box-shadow 0.3s ease;
     }
     #thumb-panel.collapsed {
       width: 0;
+      margin-left: 0;
       overflow: hidden;
+      box-shadow: none;
     }
     #thumb-panel:has(#thumb-list:empty),
     body.single-fullscreen #thumb-panel {
@@ -721,7 +788,7 @@
     }
     .split-btn button.cmd {
       flex-direction: row; align-items: center; gap: 8px;
-      height: 40px; min-height: 0; padding-top: 0; padding-bottom: 0;
+      height: 32px; min-height: 0; padding-top: 0; padding-bottom: 0;
     }
     .split-btn button.cmd:first-child {
       padding-left: 12px; padding-right: 12px;
@@ -829,10 +896,24 @@
     /* ===== Halaman Settings ===== */
     #settings-page { display: none; flex: 1; overflow-x: hidden; overflow-y: auto; padding: 8px 36px 0 36px; flex-direction: column; overflow: hidden; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
     body.in-settings #toolbar, body.in-settings #main-area { display: none; }
+    #tabstrip {
+      max-width: 100%;
+      transition: max-width 0.28s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.16s ease, transform 0.28s cubic-bezier(0.1, 0.9, 0.2, 1);
+    }
+    body.in-settings #tabstrip { max-width: 0; opacity: 0; transform: translateX(-24px); overflow: hidden; pointer-events: none; }
+
+    #titlebar-title {
+      flex-shrink: 0; height: 38px; line-height: 38px; overflow: hidden; white-space: nowrap;
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 12px;
+      color: var(--winui-text-primary);
+      max-width: 0; opacity: 0; transform: translateX(-12px);
+      transition: max-width 0.28s cubic-bezier(0.1, 0.9, 0.2, 1), opacity 0.2s ease, transform 0.28s cubic-bezier(0.1, 0.9, 0.2, 1);
+    }
+    body.in-settings #titlebar-title { max-width: 240px; opacity: 1; transform: none; transition-delay: 0.06s; }
     body.in-settings #settings-page { display: flex; }
     body[data-mode="presenter"] #btn-settings { display: none; }
     .settings-title { font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 28px; font-weight: 600; margin: 14px 0 24px 0; }
-    .settings-layout { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -36px; padding: 0 36px 40px 36px; align-content: start; display: grid; grid-template-columns: minmax(0, 826px) minmax(260px, 380px); column-gap: 72px; align-items: start; }
+    .settings-layout { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -36px; padding: 0 36px 40px 36px; align-content: start; display: grid; grid-template-columns: minmax(0, 3.5fr) minmax(260px, 1fr); column-gap: 60px; align-items: start; }
     @media (max-width: 1000px) { .settings-layout { grid-template-columns: 1fr; row-gap: 32px; } }
     .settings-section { font-size: 14px; font-weight: 600; margin: 0 0 8px 2px; }
     .settings-section:not(:first-child) { margin-top: 24px; }
@@ -894,7 +975,7 @@
     }
     button.titlebar-back .icon { font-size: 12px; }
     body.in-settings button.titlebar-back {
-      width: 46px; margin: 0 6px 0 -16px;
+      width: 46px; margin: 0 6px 0 -12px;
       opacity: 1; transform: none; pointer-events: auto;
     }
     /* Hover seperti tombol Minimize / Maximize bawaan Windows (WCO) */
@@ -904,6 +985,42 @@
       body.in-settings button.titlebar-back:hover { background: rgba(255, 255, 255, 0.09); }
       body.in-settings button.titlebar-back:active { background: rgba(255, 255, 255, 0.06); }
     }
+    /* ===== Tombol ikon saja (Find, Settings) ===== */
+    button.cmd.icon-only { flex-direction: row; height: 32px; min-height: 0; width: 36px; min-width: 36px; padding: 0; }
+    body[data-mode="presenter"] #btn-find { display: none; }
+
+    /* ===== Kolom Find (Ctrl+F) ===== */
+    #find-bar {
+      position: fixed; top: 110px; right: 24px; z-index: 9000; display: none; align-items: center; gap: 4px;
+      padding: 6px 6px 6px 8px; border-radius: 8px;
+      background: var(--winui-flyout-bg); border: 1px solid var(--winui-border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.1);
+      -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+    }
+    #find-bar.show { display: flex; animation: find-in 0.22s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+    @keyframes find-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+    body.in-settings #find-bar, body[data-mode="presenter"] #find-bar, body.single-fullscreen #find-bar { display: none !important; }
+    #find-input {
+      width: 220px; height: 30px; padding: 0 8px; cursor: text; outline: none;
+      font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: var(--winui-text-primary);
+      background: var(--winui-control-bg); border: 1px solid var(--winui-border);
+      border-bottom-color: color-mix(in srgb, var(--winui-text-primary) 30%, transparent); border-radius: 4px;
+    }
+    #find-input:focus { border-bottom: 2px solid var(--winui-accent-light); padding-bottom: 1px; }
+    #find-count { min-width: 64px; text-align: center; font-size: 12px; color: var(--winui-text-secondary); white-space: nowrap; }
+
+    /* Sorotan hasil pencarian */
+    ::highlight(find-all) { background-color: rgba(255, 200, 0, 0.45); }
+    ::highlight(find-current) { background-color: rgba(255, 140, 0, 0.75); }
+    
+    #find-bar.closing { display: flex; pointer-events: none; animation: find-out 0.16s cubic-bezier(0.7, 0, 1, 1) both; }
+    @keyframes find-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-10px); } }
+
+    .split-btn button.cmd.icon-only:first-child { padding: 0; width: 36px; }
+    body[data-mode="presenter"] #find-split { display: none; }
+    ::highlight(adv-all) { background-color: rgba(255, 200, 0, 0.45); }
+    ::highlight(adv-current) { background-color: rgba(255, 140, 0, 0.75); }
+    .textLayer span.ws-edge::selection { background: transparent; }
   </style>
 </head>
 <body>
@@ -914,8 +1031,10 @@
   <!-- CUSTOM WINUI 3 TITLEBAR (MENYATU DENGAN MICA) -->
   <div id="titlebar">
     <button id="btn-back" class="titlebar-back" title="Back"><span class="icon">&#xE72B;</span></button>
-    <div class="titlebar-text">
-      <span id="titlebar-brand">BV Reader</span><span id="titlebar-filename"></span>
+    <div id="titlebar-title">BV Reader</div>
+    <div id="tabstrip">
+      <div id="tabs" role="tablist"></div>
+      <div id="btn-newtab" role="button" title="New tab (Ctrl+T)"><span class="icon">&#xE710;</span></div>
     </div>
   </div>
 
@@ -971,8 +1090,20 @@
       <button id="btn-stop-slideshow" class="danger" style="display:none;"><span class="icon">&#xE71A;</span><span>End Slide Show (ESC)</span></button>
     </div>
     <div class="toolbar-group push-right">
-      <button id="btn-settings" class="cmd" title="Settings"><span class="icon">&#xE713;</span><span>Settings</span></button>
+      <div class="split-btn" id="find-split">
+        <button id="btn-find" class="cmd icon-only" title="Find (Ctrl+F)"><span class="icon">&#xE721;</span></button>
+        <button id="btn-find-menu" class="cmd split-arrow" title="More Find options"><span class="icon">&#xE70D;</span></button>
+      </div>
+      <button id="btn-settings" class="cmd icon-only" title="Settings"><span class="icon">&#xE713;</span></button>
     </div>
+  </div>
+
+  <div id="find-bar">
+    <input id="find-input" type="text" placeholder="Find in document" spellcheck="false">
+    <span id="find-count"></span>
+    <button id="find-prev" class="icon-btn" title="Previous (Shift+Enter)"><span class="icon">&#xE70E;</span></button>
+    <button id="find-next" class="icon-btn" title="Next (Enter)"><span class="icon">&#xE70D;</span></button>
+    <button id="find-close" class="icon-btn" title="Close (Esc)"><span class="icon">&#xE711;</span></button>
   </div>
 
   <!-- AREA UTAMA: PREVIEW SLIDE (KIRI) + PEMBACA PDF -->
@@ -1164,8 +1295,6 @@
     let activeLayerIdx = 0;
     let stageTransitionTimer = null;
 
-    const titlebarBrand = document.getElementById('titlebar-brand');
-    const titlebarFilename = document.getElementById('titlebar-filename');
     const readerContainer = document.getElementById('reader-container');
     const presenterContainer = document.getElementById('presenter-container');
     const pageInput = document.getElementById('page-input');
@@ -1175,19 +1304,250 @@
     const customZoomOption = document.getElementById('custom-zoom-option');
     const dropOverlay = document.getElementById('drop-overlay');
 
-    // Update Custom Titlebar Text:
-    // Tanpa file -> "BV Reader" (Bold)
-    // Ada file   -> "BV Reader:" (Bold) + " Nama File.pdf" (Regular)
-    function updateTitlebar(fileName = null) {
-      if (fileName) {
-        titlebarBrand.textContent = 'BV Reader:';
-        titlebarFilename.textContent = ' ' + fileName;
-        document.title = `BV Reader: ${fileName}`;
-      } else {
-        titlebarBrand.textContent = 'BV Reader';
-        titlebarFilename.textContent = '';
-        document.title = 'BV Reader';
+    // =========================================================
+    // TAB DOKUMEN (satu Chromium untuk semua tab)
+    // Setiap tab menyimpan status dokumennya sendiri; saat berpindah tab, status tab lama disimpan
+    // dan status tab baru dipulihkan ke variabel global yang dipakai seluruh aplikasi.
+    // =========================================================
+    const tabs = [];
+    const MAX_TABS = 30;
+    function tabLimitReached() {
+      if (tabs.length < MAX_TABS) return false;
+      alert('You can open up to ' + MAX_TABS + ' tabs. Please close a tab first.');
+      return true;
+    }
+    let activeTabId = null;
+    let tabSeq = 0;
+    let pendingScroll = null;
+    const emptyStateHTML = readerContainer.innerHTML;
+    const tabsEl = document.getElementById('tabs');
+    const btnNewTab = document.getElementById('btn-newtab');
+
+    function activeTab() { return tabs.find((t) => t.id === activeTabId) || null; }
+
+    function createTab(atIndex) {
+      const zoomValue = settings.zoom;
+      const t = {
+        id: ++tabSeq, source: null, fileName: null, pdfDoc: null, loading: false,
+        currentPage: 1, scrollTop: 0, scrollLeft: 0, thumbScroll: 0,
+        zoomMode: zoomValue === 'fit' ? 'fit' : 'numeric',
+        customZoomFactor: zoomValue === 'fit' ? 1.0 : parseFloat(zoomValue),
+        zoomSelectValue: zoomValue, previousZoomValue: zoomValue, customLabel: 'Custom Size...',
+        viewMode: settings.viewMode, ocrCache: new Map()
+      };
+      if (typeof atIndex === 'number') tabs.splice(atIndex, 0, t); else tabs.push(t);
+      return t;
+    }
+
+    function saveActiveTabState() {
+      const t = activeTab();
+      if (!t) return;
+      const inSettings = document.body.classList.contains('in-settings');
+      t.pdfDoc = pdfDoc;
+      t.source = currentPdfSource;
+      t.currentPage = currentPage;
+      t.zoomMode = zoomMode;
+      t.customZoomFactor = customZoomFactor;
+      t.zoomSelectValue = zoomSelect.value;
+      t.previousZoomValue = previousZoomValue;
+      t.customLabel = customZoomOption.textContent;
+      t.viewMode = viewMode;
+      t.ocrCache = ocrCache;
+      t.scrollTop = inSettings ? savedScroll.top : readerContainer.scrollTop;
+      t.scrollLeft = inSettings ? savedScroll.left : readerContainer.scrollLeft;
+      t.thumbScroll = inSettings ? savedScroll.thumbs : thumbPanel.scrollTop;
+    }
+
+    function restoreTabState(t) {
+      pdfDoc = t.pdfDoc;
+      currentPdfSource = t.source;
+      currentPage = t.currentPage;
+      zoomMode = t.zoomMode;
+      customZoomFactor = t.customZoomFactor;
+      previousZoomValue = t.previousZoomValue;
+      viewMode = t.viewMode;
+      ocrCache = t.ocrCache;
+      customZoomOption.textContent = t.customLabel;
+      zoomSelect.value = t.zoomSelectValue;
+      document.getElementById('view-mode').value = viewMode;
+      document.title = t.fileName ? `BV Reader: ${t.fileName}` : 'BV Reader';
+    }
+
+    function showEmptyTab() {
+      readerRenderId++;
+      pageGen++;
+      if (pageRenderObs) pageRenderObs.disconnect();
+      if (pageReleaseObs) pageReleaseObs.disconnect();
+      pagesNear.clear();
+      stageContainer = null;
+      readerContainer.innerHTML = emptyStateHTML;
+      thumbBuildId++;
+      if (thumbObserver) thumbObserver.disconnect();
+      thumbList.innerHTML = '';
+      pageInput.value = 1;
+      pageCountLabel.textContent = '/ 0';
+      hideLoading();
+    }
+
+    async function showTabContent(t) {
+      pageInput.max = t.pdfDoc.numPages;
+      pageCountLabel.textContent = `/ ${t.pdfDoc.numPages}`;
+      pageInput.value = currentPage;
+      pendingScroll = { top: t.scrollTop, left: t.scrollLeft };
+      stageContainer = null;
+      buildThumbnails();
+      ipcRenderer.send('preload-pdf', { pdfSource: t.source, transition: transitionEffect });
+      try { await renderReader(true); } catch (err) { console.warn(err); }
+      pendingScroll = null;
+      thumbPanel.scrollTop = t.thumbScroll;
+      setTimeout(() => { if (pdfDoc === t.pdfDoc) highlightThumb(currentPage); }, 300);
+    }
+
+    async function activateTab(id) {
+      const t = tabs.find((x) => x.id === id);
+      if (!t) return;
+      if (id === activeTabId) { closeSettings(); return; }
+      if (activeMode !== 'normal') return;
+      closeCombo();
+      saveActiveTabState();
+      activeTabId = id;
+      document.body.classList.remove('in-settings');
+      syncTabJoin();
+      setTimeout(syncTabJoin, 320);
+      hideLoading();
+      restoreTabState(t);
+      if (find.open) setTimeout(runFind, 50);
+      renderTabStrip();
+      if (t.pdfDoc) await showTabContent(t);
+      else showEmptyTab();
+    }
+
+    async function closeTab(id) {
+      if (activeMode !== 'normal') return;
+      const idx = tabs.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      if (tabs.length === 1) { window.close(); return; }
+      const t = tabs[idx];
+      const wasActive = id === activeTabId;
+      const next = tabs[idx + 1] || tabs[idx - 1];
+      tabs.splice(idx, 1);
+      if (wasActive) { activeTabId = null; await activateTab(next.id); }
+      else renderTabStrip();
+      try { if (t.pdfDoc) t.pdfDoc.destroy(); } catch (err) {}   // lepaskan memori dokumen yang ditutup
+    }
+
+    function openNewEmptyTab() {
+      if (activeMode !== 'normal') return;
+      if (tabLimitReached()) return;
+      const t = createTab();
+      activateTab(t.id);
+    }
+
+    // PDF baru selalu dibuka di tab kosong yang aktif; kalau tab aktif sudah berisi PDF, buat tab baru.
+    async function openInTab(source, name) {
+      const cur = activeTab();
+      if (cur && (cur.pdfDoc || cur.loading)) {
+        if (tabLimitReached()) return;
+        const nt = createTab();
+        await activateTab(nt.id);
       }
+      await loadPdfSource(source, name);
+    }
+
+    function renderTabStrip() {
+      const prevIds = tabsEl.dataset.ids ? tabsEl.dataset.ids.split(',') : [];
+      tabsEl.innerHTML = '';
+      tabs.forEach((t, i) => {
+        if (i > 0) {
+          const sep = document.createElement('div');
+          sep.className = 'tab-sep';
+          tabsEl.appendChild(sep);
+        }
+        const el = document.createElement('div');
+        el.className = 'tab' + (t.id === activeTabId ? ' selected' : '') + (prevIds.includes(String(t.id)) || !prevIds.length ? '' : ' new');
+        el.dataset.id = t.id;
+        el.setAttribute('role', 'tab');
+        el.title = t.fileName || 'New tab';
+        el.innerHTML = '<span class="tab-icon icon">&#xE8A5;</span><span class="tab-title"></span>' +
+          '<span class="tab-close" title="Close tab (Ctrl+W)"><span class="icon">&#xE711;</span></span>';
+        el.querySelector('.tab-title').textContent = t.fileName || 'New tab';
+        tabsEl.appendChild(el);
+      });
+      tabsEl.dataset.ids = tabs.map((t) => t.id).join(',');
+      const sel = tabsEl.querySelector('.tab.selected');
+      if (sel) sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      syncTabJoin();
+    }
+
+    // Membuat garis atas toolbar "bolong" tepat di bawah tab yang dipilih, supaya tab menyatu dengan toolbar
+    function syncTabJoin() {
+      const toolbarEl = document.getElementById('toolbar');
+      const sel = tabsEl.querySelector('.tab.selected');
+      if (!sel) return;
+      const tb = toolbarEl.getBoundingClientRect();
+      if (!tb.width) return;
+      const r = sel.getBoundingClientRect();
+      const clip = tabsEl.getBoundingClientRect();
+      const l = Math.max(r.left, clip.left) - tb.left;
+      const rr = Math.min(r.right, clip.right) - tb.left;
+      toolbarEl.style.setProperty('--tab-l', l + 'px');
+      toolbarEl.style.setProperty('--tab-r', rr + 'px');
+      toolbarEl.classList.toggle('tab-flush-left', l <= 8);
+      sel.classList.toggle('flush-left', l <= 8);
+      clearTimeout(syncTabJoin._t);
+      syncTabJoin._t = setTimeout(() => {   // hitung ulang setelah animasi tab baru selesai
+        const r2 = sel.getBoundingClientRect();
+        toolbarEl.style.setProperty('--tab-l', (Math.max(r2.left, clip.left) - tb.left) + 'px');
+        toolbarEl.style.setProperty('--tab-r', (Math.min(r2.right, clip.right) - tb.left) + 'px');
+      }, 260);
+    }
+    tabsEl.addEventListener('scroll', syncTabJoin);
+    window.addEventListener('resize', syncTabJoin);
+
+    tabsEl.addEventListener('click', (e) => {
+      const tabEl = e.target.closest('.tab');
+      if (!tabEl) return;
+      const id = parseInt(tabEl.dataset.id, 10);
+      if (e.target.closest('.tab-close')) closeTab(id);
+      else activateTab(id);
+    });
+    tabsEl.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+    tabsEl.addEventListener('auxclick', (e) => {
+      if (e.button !== 1) return;
+      const tabEl = e.target.closest('.tab');
+      if (tabEl) { e.preventDefault(); closeTab(parseInt(tabEl.dataset.id, 10)); }
+    });
+    tabsEl.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); }
+    }, { passive: false });
+    btnNewTab.addEventListener('click', openNewEmptyTab);
+
+    window.addEventListener('keydown', (e) => {
+      if (!e.ctrlKey || e.altKey || activeMode !== 'normal') return;
+      const k = e.key.toLowerCase();
+      if (k === 't' && !e.shiftKey) { e.preventDefault(); openNewEmptyTab(); }
+      else if (k === 'w') { e.preventDefault(); const t = activeTab(); if (t) closeTab(t.id); }
+      else if (k === 'f' && !e.shiftKey) { e.preventDefault(); openFind(); }
+      else if (k === 'f' && e.shiftKey) { e.preventDefault(); openAdvancedFind(); }
+      else if (k === 'e' && !e.shiftKey) { const t = getSelectedPdfText(); if (t) { e.preventDefault(); searchWeb(t); } }
+      else if (k === 'n' && !e.shiftKey) { e.preventDefault(); ipcRenderer.send('new-window'); }
+      else if (e.key === 'Tab') {
+        e.preventDefault();
+        const i = tabs.findIndex((t) => t.id === activeTabId);
+        const n = (i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length;
+        activateTab(tabs[n].id);
+      } else if (/^[1-9]$/.test(e.key)) {
+        e.preventDefault();
+        const t = e.key === '9' ? tabs[tabs.length - 1] : tabs[parseInt(e.key, 10) - 1];
+        if (t) activateTab(t.id);
+      }
+    });
+
+    function updateTitlebar(fileName = null) {
+      const t = activeTab();
+      if (t) t.fileName = fileName;
+      document.title = fileName ? `BV Reader: ${fileName}` : 'BV Reader';
+      renderTabStrip();
     }
 
     // =========================================================
@@ -1202,85 +1562,168 @@
       return Array.from(e.dataTransfer.types).includes('Files');
     }
 
+    // PDF saja yang boleh di-drop: cek jenis file saat masih di-drag
+    function isPdfDrag(e) {
+      const items = e.dataTransfer && e.dataTransfer.items;
+      if (!items || !items.length) return false;
+      return Array.from(items).every((it) => it.kind === 'file' && it.type === 'application/pdf');
+    }
+
+    const dropIndicator = document.createElement('div');
+    dropIndicator.id = 'tab-drop-indicator';
+    document.body.appendChild(dropIndicator);
+
+    function clearTabDropUI() {
+      dropIndicator.style.display = 'none';
+      tabsEl.querySelectorAll('.tab.drop-target').forEach((t) => t.classList.remove('drop-target'));
+    }
+
+    function endFileDrag() {
+      dropOverlay.style.display = 'none';
+      clearTabDropUI();
+      document.body.classList.remove('file-dragging');
+    }
+
+    // Menentukan kursor sedang di mana: null = area utama, 'tab' = di atas sebuah tab,
+    // 'between' = di batas dua tab, 'end' = di ruang kosong setelah tab terakhir
+    function getTabDropTarget(e) {
+      if (e.clientY > document.getElementById('titlebar').offsetHeight) return null;
+      const els = Array.from(tabsEl.querySelectorAll('.tab'));
+      const EDGE = 14;
+      for (let i = 0; i < els.length; i++) {
+        const r = els[i].getBoundingClientRect();
+        if (i === 0 && e.clientX < r.left) return { type: 'between', index: 0, x: r.left };
+        if (e.clientX >= r.left && e.clientX <= r.right) {
+          if (e.clientX - r.left < EDGE) return { type: 'between', index: i, x: r.left };
+          if (r.right - e.clientX < EDGE) return { type: 'between', index: i + 1, x: r.right };
+          return { type: 'tab', index: i, id: parseInt(els[i].dataset.id, 10), el: els[i] };
+        }
+        const next = els[i + 1];
+        if (next && e.clientX > r.right && e.clientX < next.getBoundingClientRect().left) {
+          return { type: 'between', index: i + 1, x: (r.right + next.getBoundingClientRect().left) / 2 };
+        }
+      }
+      const last = els[els.length - 1];
+      return { type: 'end', index: tabs.length, x: last ? last.getBoundingClientRect().right : 12 };
+    }
+
+    function showTabDropUI(target) {
+      clearTabDropUI();
+      if (!target) return;
+      if (target.type === 'tab') { target.el.classList.add('drop-target'); return; }
+      dropIndicator.style.left = (target.x - 1) + 'px';
+      dropIndicator.style.display = 'block';
+    }
+
+    function dragAllowed(e) {
+      return activeMode === 'normal' && !document.body.classList.contains('in-settings') && isPdfDrag(e);
+    }
+
     window.addEventListener('dragenter', (e) => {
       if (!isFileDrag(e)) return;
       e.preventDefault();
-      dropOverlay.style.display = 'flex';
+      document.body.classList.add('file-dragging');
     });
 
     window.addEventListener('dragover', (e) => {
       if (!isFileDrag(e)) return;
       e.preventDefault();
+      if (!dragAllowed(e)) {                    // bukan PDF -> kursor tanda dilarang
+        e.dataTransfer.dropEffect = 'none';
+        dropOverlay.style.display = 'none';
+        clearTabDropUI();
+        return;
+      }
       e.dataTransfer.dropEffect = 'copy';
-      dropOverlay.style.display = 'flex';
+      const target = getTabDropTarget(e);
+      showTabDropUI(target);
+      dropOverlay.style.display = target ? 'none' : 'flex';
     });
 
     window.addEventListener('dragleave', (e) => {
-      if (e.relatedTarget === null || e.clientX <= 0 || e.clientY <= 0) {
-        dropOverlay.style.display = 'none';
-      }
+      if (e.relatedTarget === null || e.clientX <= 0 || e.clientY <= 0) endFileDrag();
     });
+
+    async function openDroppedPdf(target, source, name) {
+      if (!target) { await loadPdfSource(source, name); return; }            // area utama: di tab yang aktif
+      if (target.type === 'tab') {                                           // di atas tab: buka di tab itu
+        await activateTab(target.id);
+        await loadPdfSource(source, name);
+        return;
+      }
+      if (tabLimitReached()) return;
+      const nt = createTab(target.index);                                    // batas tab / ruang kosong: tab baru
+      await activateTab(nt.id);
+      await loadPdfSource(source, name);
+    }
 
     window.addEventListener('drop', async (e) => {
-      dropOverlay.style.display = 'none';
+      const target = getTabDropTarget(e);
+      endFileDrag();
       if (!isFileDrag(e)) return;
       e.preventDefault();
+      if (!dragAllowed(e)) return;
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const rawName = file.name || '';
+      if (!(rawName.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf')) return;
 
-      const files = e.dataTransfer.files;
-      if (files && files.length > 0) {
-        const file = files[0];
-        const rawName = file.name || '';
-        const isPdf = rawName.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-
-        if (!isPdf) {
-          alert('Please drop a valid .PDF file.');
-          return;
-        }
-
-        let filePath = file.path;
-        if (!filePath && webUtils && typeof webUtils.getPathForFile === 'function') {
-          filePath = webUtils.getPathForFile(file);
-        }
-
-        if (filePath) {
-          openPdfPath(filePath);
-        } else {
-          const arrayBuffer = await file.arrayBuffer();
-          await loadPdfSource({ data: new Uint8Array(arrayBuffer) }, rawName || 'Document.pdf');
-        }
+      let filePath = file.path;
+      if (!filePath && webUtils && typeof webUtils.getPathForFile === 'function') {
+        filePath = webUtils.getPathForFile(file);
+      }
+      if (filePath) {
+        await openDroppedPdf(target, filePath, path.basename(filePath));
+      } else {
+        const data = new Uint8Array(await file.arrayBuffer());
+        await openDroppedPdf(target, { data }, rawName || 'Document.pdf');
       }
     });
 
-    // Jendela masih kosong -> buka di sini. Sudah ada PDF -> buka di jendela baru.
+    // PDF yang sudah terbuka di salah satu tab -> pindah ke tab itu. Selain itu -> buka di tab baru.
     function openPdfPath(filePath) {
-      if (pdfDoc) ipcRenderer.send('open-pdf-new-window', filePath);
-      else loadPdfSource(filePath, path.basename(filePath));
+      const existing = tabs.find((t) => t.source === filePath);
+      if (existing) { activateTab(existing.id); return; }
+      openInTab(filePath, path.basename(filePath));
     }
 
     async function loadPdfSource(source, explicitFileName = null) {
       if (!source) return;
+      const tab = activeTab();
+      if (!tab) return;
+      tab.loading = true;
       showLoading();
-      ocrCache.clear();
-      currentPdfSource = source;
-
       const displayFileName = explicitFileName || (typeof source === 'string' ? path.basename(source) : 'Document.pdf');
+      tab.source = source;
       updateTitlebar(displayFileName);
-
-      ipcRenderer.send('preload-pdf', { pdfSource: source, transition: transitionEffect });
 
       let docParams = source;
       if (typeof source === 'string') {
         try { docParams = { data: new Uint8Array(require('fs').readFileSync(source)) }; } catch (err) { docParams = source; }
       }
       const loadingTask = pdfjsLib.getDocument(docParams);
+      let doc;
       try {
-        pdfDoc = await loadingTask.promise;
+        doc = await loadingTask.promise;
       } catch (err) {
-        hideLoading();
+        tab.loading = false;
+        tab.source = null;
+        if (activeTab() === tab) { hideLoading(); updateTitlebar(null); } else { tab.fileName = null; renderTabStrip(); }
         alert('This file could not be opened as a PDF.\n\n' + (err && err.message ? err.message : err));
         return;
       }
+      tab.loading = false;
+      tab.pdfDoc = doc;
+      tab.currentPage = 1;
+      tab.ocrCache = new Map();
+      tab.scrollTop = 0;
+      if (activeTab() !== tab) { renderTabStrip(); return; } // pengguna pindah tab saat memuat: tampil saat tab dibuka
+
+      pdfDoc = doc;
+      currentPdfSource = source;
+      ocrCache = tab.ocrCache;
       currentPage = 1;
+      ipcRenderer.send('preload-pdf', { pdfSource: source, transition: transitionEffect });
       pageInput.max = pdfDoc.numPages;
       pageCountLabel.textContent = `/ ${pdfDoc.numPages}`;
       buildThumbnails();
@@ -1363,7 +1806,7 @@
     try { Tesseract = require('./node_modules/tesseract.js/dist/tesseract.min.js'); }
     catch (err) { console.warn('OCR tidak aktif (tesseract.js belum terpasang):', err.message); }
 
-    const ocrCache = new Map();      // nomor halaman -> baris & kata hasil OCR (koordinat 0..1)
+    let ocrCache = new Map();      // nomor halaman -> baris & kata hasil OCR (koordinat 0..1)
     const ocrJobs = new WeakMap();   // text layer -> tugas OCR
     const ocrVisible = new WeakSet();
     let ocrWorkerPromise = null;
@@ -1582,11 +2025,12 @@
       targetCanvas.height = pixelHeight;
       targetCanvas.style.width = `${cssWidth}px`;
       targetCanvas.style.height = `${cssHeight}px`;
-      const zoomHost = targetCanvas.closest('.page-wrapper, #single-stage'); // hapus zoom sementara saat render tajam selesai
+      const zoomHost = targetCanvas.closest('#single-stage'); // hapus zoom sementara saat render tajam selesai
       if (zoomHost) zoomHost.style.zoom = '';
 
       const targetCtx = targetCanvas.getContext('2d', { alpha: false });
       targetCtx.drawImage(offscreen, 0, 0);
+      offscreen.width = offscreen.height = 0; // lepaskan memori canvas sementara segera
 
       if (textLayerDiv) {
         textLayerDiv.innerHTML = '';
@@ -1601,6 +2045,10 @@
           viewport: viewport,
           textDivs: []
         }).promise;
+        try { markEdgeSpaces(textLayerDiv); } catch (err) {}
+        textLayerDiv.dataset.page = pageNumber;
+        try { scheduleFindRefresh(); } catch (err) {}
+        try { scheduleAdvRefresh(); } catch (err) {}
         attachOcr(page, pageNumber, textLayerDiv, viewport, textContent).catch(() => {});
       }
 
@@ -1749,6 +2197,90 @@
 
     let readerRenderId = 0; // nomor urut render, untuk membatalkan render lama jika ada yang baru
 
+    // ===== Render halaman "virtual" (hemat RAM) =====
+    // Semua halaman punya kotak berukuran benar sejak awal, tetapi gambar (canvas) hanya dibuat untuk
+    // halaman di sekitar layar. Halaman yang jauh dilepaskan lagi, sehingga RAM tidak ikut membengkak.
+    const pagesNear = new Set();
+    let pageRenderChain = Promise.resolve();
+    let pageGen = 0;
+    let pageRenderObs = null, pageReleaseObs = null;
+
+    async function computePageSizes() {
+      const sizes = [];
+      const doc = pdfDoc;
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n);
+        const vp = page.getViewport({ scale: calculatePageScale(page) });
+        sizes.push({ w: Math.floor(vp.width), h: Math.floor(vp.height) });
+      }
+      return sizes;
+    }
+    function setWrapperSize(wrapper, sz) {
+      wrapper.style.zoom = '';
+      wrapper.style.width = `${sz.w}px`;
+      wrapper.style.height = `${sz.h}px`;
+      const canvas = wrapper.querySelector('canvas');
+      const textLayer = wrapper.querySelector('.textLayer');
+      canvas.style.width = `${sz.w}px`;
+      canvas.style.height = `${sz.h}px`;
+      textLayer.style.width = `${sz.w}px`;
+      textLayer.style.height = `${sz.h}px`;
+    }
+    function freePage(wrapper) {
+      const canvas = wrapper.querySelector('canvas');
+      const textLayer = wrapper.querySelector('.textLayer');
+      canvas.width = 1;
+      canvas.height = 1;
+      ocrJobs.delete(textLayer);
+      ocrObserver.unobserve(textLayer);
+      textLayer.innerHTML = '';
+      delete textLayer.dataset.ocr;
+      wrapper.dataset.rendered = '';
+    }
+    function applyPageSizes(sizes) {
+      readerContainer.querySelectorAll('.page-wrapper').forEach((wrapper, i) => {
+        setWrapperSize(wrapper, sizes[i]);
+        // halaman dekat layar: gambar lama dibiarkan (melar) sampai versi tajam siap; halaman jauh: dibuang
+        if (pagesNear.has(i + 1)) wrapper.dataset.rendered = '';
+        else freePage(wrapper);
+      });
+    }
+    function queuePageRender(n, gen) {
+      const wrapper = document.getElementById(`page-wrapper-${n}`);
+      if (!wrapper || wrapper.dataset.rendered === '1' || wrapper.dataset.queued === '1') return;
+      wrapper.dataset.queued = '1';
+      pageRenderChain = pageRenderChain.then(async () => {
+        wrapper.dataset.queued = '';
+        if (gen !== pageGen || !wrapper.isConnected || !pagesNear.has(n) || wrapper.dataset.rendered === '1') return;
+        try {
+          await renderPageHiDPI(n, wrapper.querySelector('canvas'), null, wrapper.querySelector('.textLayer'));
+          if (gen === pageGen) wrapper.dataset.rendered = '1';
+        } catch (err) { console.warn('Gagal merender halaman', n, err); }
+        hideLoading();
+      });
+    }
+    function setupPageObservers() {
+      if (pageRenderObs) pageRenderObs.disconnect();
+      if (pageReleaseObs) pageReleaseObs.disconnect();
+      const gen = ++pageGen;
+      pagesNear.clear();
+      const numOf = (el) => parseInt(el.id.replace('page-wrapper-', ''), 10);
+      pageRenderObs = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          const n = numOf(en.target);
+          if (en.isIntersecting) { pagesNear.add(n); queuePageRender(n, gen); }
+          else pagesNear.delete(n);
+        });
+      }, { root: readerContainer, rootMargin: '150% 0px' });
+      pageReleaseObs = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (!en.isIntersecting && en.target.dataset.rendered === '1') freePage(en.target); });
+      }, { root: readerContainer, rootMargin: '400% 0px' });
+      readerContainer.querySelectorAll('.page-wrapper').forEach((w) => {
+        pageRenderObs.observe(w);
+        pageReleaseObs.observe(w);
+      });
+    }
+
     async function renderReader(forceRebuild = false, useTransition = false) {
       if (!pdfDoc) return;
       const myRenderId = ++readerRenderId;
@@ -1763,27 +2295,31 @@
       stageContainer = null;
       const existingWrappers = readerContainer.querySelectorAll('.page-wrapper');
       if (!forceRebuild && existingWrappers.length === pdfDoc.numPages) {
-        for (let num = 1; num <= pdfDoc.numPages; num++) {
-          const wrapper = document.getElementById(`page-wrapper-${num}`);
-          if (!wrapper || myRenderId !== readerRenderId) return;
-          const canvas = wrapper.querySelector('canvas');
-          const textLayer = wrapper.querySelector('.textLayer');
-          await renderPageHiDPI(num, canvas, null, textLayer);
-        }
+        const sizes = await computePageSizes();
+        if (myRenderId !== readerRenderId) return;
+        applyPageSizes(sizes);
+        setupPageObservers();
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await pageRenderChain;
         return;
       }
 
       scrollSyncLock = Infinity;
+      const sizes = await computePageSizes();
+      if (myRenderId !== readerRenderId) return;
       readerContainer.innerHTML = '';
-      for (let num = 1; num <= pdfDoc.numPages; num++) {
-        const { wrapper, canvas, textLayer } = createPageElement(num);
-        await renderPageHiDPI(num, canvas, null, textLayer);
-        if (myRenderId !== readerRenderId) return; // ada render yang lebih baru, hentikan yang lama
+      pagesNear.clear();
+      sizes.forEach((sz, i) => {
+        const { wrapper } = createPageElement(i + 1);
+        setWrapperSize(wrapper, sz);
         readerContainer.appendChild(wrapper);
-        hideLoading();
-      }
+      });
       const currentWrapper = document.getElementById(`page-wrapper-${currentPage}`);
-      if (currentWrapper && currentPage > 1) currentWrapper.scrollIntoView({ block: 'start' });
+      if (pendingScroll) {
+        readerContainer.scrollTop = pendingScroll.top;
+        readerContainer.scrollLeft = pendingScroll.left;
+      } else if (currentWrapper && currentPage > 1) currentWrapper.scrollIntoView({ block: 'start' });
+      setupPageObservers();
       scrollSyncLock = Date.now() + 300;
       pageInput.value = currentPage;
     }
@@ -1999,7 +2535,7 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement === pageInput || document.activeElement === customZoomInput) return;
+      if (document.activeElement === pageInput || document.activeElement === customZoomInput || document.activeElement === document.getElementById('find-input')) return;
 
       if (e.key === 'F5') {
         e.preventDefault();
@@ -2496,8 +3032,8 @@
     alignLoadingOverlay();
 
     // --- 9c. Membuka PDF dari Explorer (double-click file / "Open with") ---
-    ipcRenderer.on('open-pdf', (e, filePath) => {
-      loadPdfSource(filePath, path.basename(filePath));
+    ipcRenderer.invoke('get-initial-pdf').then((filePath) => {
+      if (filePath) loadPdfSource(filePath, path.basename(filePath));
     });
     ipcRenderer.invoke('get-initial-pdf').then((filePath) => {
       if (filePath) loadPdfSource(filePath, path.basename(filePath));
@@ -2599,7 +3135,527 @@
     });
     btnSettings.addEventListener('click', openSettings);
     btnBack.addEventListener('click', closeSettings);
-    ipcRenderer.on('open-pdf', closeSettings);
+    ipcRenderer.on('open-pdf', (e, filePath) => {
+      closeSettings();
+      if (filePath) openPdfPath(filePath);
+    });
+
+    // ===== Menu klik kanan pada teks yang disorot (Copy / Search on web) =====
+    const electronExtras = require('electron');
+
+    function getSelectedPdfText() {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.anchorNode) return '';
+      const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+      if (!node || !node.closest('.textLayer')) return '';
+      return sel.toString().replace(/\s+/g, ' ').trim();
+    }
+
+    function searchWeb(text) {
+      const url = 'https://www.google.com/search?q=' + encodeURIComponent(text.slice(0, 300));
+      ipcRenderer.send('open-external', url);
+    }
+
+    function showTextContextMenu(x, y, text) {
+      closeCombo();
+      const flyout = document.createElement('div');
+      flyout.className = 'combo-flyout';
+      flyout.style.minWidth = '260px';
+      const short = text.length > 28 ? text.slice(0, 28) + '\u2026' : text;
+      [
+        ['Copy', 'Ctrl+C', () => electronExtras.clipboard.writeText(text)],
+        ['Search for \u201c' + short + '\u201d on web', 'Ctrl+E', () => searchWeb(text)]
+      ].forEach(([label, shortcut, action]) => {
+        const item = document.createElement('div');
+        item.className = 'combo-item menu-item';
+        const a = document.createElement('span'); a.textContent = label;
+        const b = document.createElement('span'); b.className = 'menu-shortcut'; b.textContent = shortcut;
+        item.appendChild(a); item.appendChild(b);
+        item.addEventListener('click', () => { closeCombo(); action(); });
+        flyout.appendChild(item);
+      });
+      document.body.appendChild(flyout);
+      const w = flyout.offsetWidth, h = flyout.offsetHeight;
+      let top = y;
+      if (top + h > window.innerHeight - 8) { top = Math.max(8, y - h); flyout.classList.add('above'); }
+      flyout.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+      flyout.style.top = top + 'px';
+      openCombo = { flyout, button: document.createElement('div') };
+    }
+
+    document.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest || !e.target.closest('.textLayer')) return;
+      const text = getSelectedPdfText();
+      if (!text) return;
+      const rects = Array.from(window.getSelection().getRangeAt(0).getClientRects());
+      const hit = rects.some((r) => e.clientX >= r.left - 2 && e.clientX <= r.right + 2 && e.clientY >= r.top - 2 && e.clientY <= r.bottom + 2);
+      if (!hit) return;
+      e.preventDefault();
+      showTextContextMenu(e.clientX, e.clientY, text);
+    });
+
+    // ===== Find (Ctrl+F) =====
+    const findBar = document.getElementById('find-bar');
+    const findInput = document.getElementById('find-input');
+    const findCountEl = document.getElementById('find-count');
+    const find = { open: false, results: [], byPage: new Map(), current: -1, token: 0, doc: null, pendingScroll: false, searching: false };
+    const findCache = new WeakMap();   // dokumen -> Map(halaman -> indeks teks)
+    let findTimer = null, findRefreshQueued = false;
+
+    function placeFindBar() {
+      const tb = document.getElementById('toolbar').getBoundingClientRect();
+      if (tb.bottom > 0) findBar.style.top = (tb.bottom + 8) + 'px';
+    }
+
+    function updateFindCount() {
+      let txt = '';
+      if (find.searching) txt = 'Searching\u2026';
+      else if (findInput.value.trim()) txt = find.results.length ? (find.current + 1) + ' of ' + find.results.length : 'No results';
+      findCountEl.textContent = txt;
+    }
+
+    function openFind() {
+      if (activeMode !== 'normal' || document.body.classList.contains('in-settings')) return;
+      closeCombo();
+      placeFindBar();
+      clearTimeout(closeFind._t);
+      findBar.classList.remove('closing');
+      findBar.classList.add('show');
+      find.open = true;
+      findInput.focus();
+      findInput.select();
+      if (findInput.value.trim()) runFind();
+    }
+
+    function closeFind() {
+      if (!find.open) return;
+      find.open = false;
+      find.token++;
+      findBar.classList.add('closing');
+      clearTimeout(closeFind._t);
+      closeFind._t = setTimeout(() => findBar.classList.remove('show', 'closing'), 170);
+      find.results = []; find.byPage = new Map(); find.current = -1; find.searching = false;
+      refreshFindHighlights();
+    }
+
+    async function getFindIndex(doc, p) {
+      let m = findCache.get(doc);
+      if (!m) { m = new Map(); findCache.set(doc, m); }
+      if (m.has(p)) return m.get(p);
+      const page = await doc.getPage(p);
+      const tc = cleanTextContent(await page.getTextContent(), page);
+      const strs = [], eol = [];
+      tc.items.forEach((i) => { if (typeof i.str === 'string') { strs.push(i.str); eol.push(!!i.hasEOL); } });
+      let text = '';
+      const itemOf = [], offOf = [];
+      strs.forEach((s, k) => {
+        for (let c = 0; c < s.length; c++) { itemOf.push(k); offOf.push(c); }
+        text += s;
+        if (eol[k]) { text += ' '; itemOf.push(-1); offOf.push(0); }
+      });
+      const lower = text.toLowerCase();
+      const idx = { text: lower.length === text.length ? lower : text, itemOf, offOf, strs };
+      m.set(p, idx);
+      return idx;
+    }
+
+    async function runFind() {
+      const token = ++find.token;
+      const doc = pdfDoc;
+      find.doc = doc;
+      const q = findInput.value.replace(/\s+/g, ' ').trim().toLowerCase();
+      find.results = []; find.byPage = new Map(); find.current = -1; find.searching = false;
+      if (!doc || !q) { updateFindCount(); refreshFindHighlights(); return; }
+      find.searching = true;
+      updateFindCount();
+      const results = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        let idx;
+        try { idx = await getFindIndex(doc, p); } catch (err) { continue; }
+        if (token !== find.token) return;
+        let from = 0, s;
+        while ((s = idx.text.indexOf(q, from)) !== -1) { results.push({ page: p, start: s, end: s + q.length }); from = s + q.length; }
+      }
+      if (token !== find.token) return;
+      find.searching = false;
+      find.results = results;
+      results.forEach((r, i) => {
+        if (!find.byPage.has(r.page)) find.byPage.set(r.page, []);
+        find.byPage.get(r.page).push(i);
+      });
+      let start = results.findIndex((r) => r.page >= currentPage);
+      if (start < 0 && results.length) start = 0;
+      find.current = results.length ? start : -1;
+      updateFindCount();
+      if (results.length) showCurrentMatch(); else refreshFindHighlights();
+    }
+
+    function makeFindRange(idx, spanByItem, r) {
+      let a = r.start, b = r.end - 1;
+      while (a <= b && idx.itemOf[a] < 0) a++;
+      while (b >= a && idx.itemOf[b] < 0) b--;
+      if (a > b) return null;
+      const s1 = spanByItem.get(idx.itemOf[a]), s2 = spanByItem.get(idx.itemOf[b]);
+      if (!s1 || !s2 || !s1.firstChild || !s2.firstChild) return null;
+      try {
+        const range = document.createRange();
+        range.setStart(s1.firstChild, idx.offOf[a]);
+        range.setEnd(s2.firstChild, idx.offOf[b] + 1);
+        return range;
+      } catch (err) { return null; }
+    }
+
+    // Memasang sorotan pada lapisan teks yang sedang tampil; mengembalikan range hasil yang aktif
+    function refreshFindHighlights() {
+      if (!(window.CSS && CSS.highlights)) return null;
+      CSS.highlights.delete('find-all');
+      CSS.highlights.delete('find-current');
+      if (!find.open || !find.results.length || find.doc !== pdfDoc) return null;
+      const cache = findCache.get(pdfDoc);
+      const all = [], cur = [];
+      let curRange = null;
+      document.querySelectorAll('.textLayer[data-page]').forEach((div) => {
+        const p = parseInt(div.dataset.page, 10);
+        const list = find.byPage.get(p), idx = cache && cache.get(p);
+        if (!list || !idx) return;
+        const spans = Array.from(div.children).filter((el) => el.tagName === 'SPAN' && !el.classList.contains('ocr-text') && el.textContent !== '');
+        const nonEmpty = [];
+        idx.strs.forEach((s, k) => { if (s !== '') nonEmpty.push(k); });
+        if (!spans.length || spans.length !== nonEmpty.length) return;
+        const spanByItem = new Map();
+        nonEmpty.forEach((k, n) => spanByItem.set(k, spans[n]));
+        list.forEach((i) => {
+          const rg = makeFindRange(idx, spanByItem, find.results[i]);
+          if (!rg) return;
+          if (i === find.current) { cur.push(rg); curRange = rg; } else all.push(rg);
+        });
+      });
+      CSS.highlights.set('find-all', new Highlight(...all));
+      const hc = new Highlight(...cur);
+      hc.priority = 1;
+      CSS.highlights.set('find-current', hc);
+      return curRange;
+    }
+
+    function scrollRangeIntoView(range) {
+      const rr = range.getBoundingClientRect();
+      if (!rr.width && !rr.height) return false;
+      const cr = readerContainer.getBoundingClientRect();
+      if (rr.top < cr.top + 60 || rr.bottom > cr.bottom - 60) readerContainer.scrollTop += rr.top - (cr.top + cr.height * 0.35);
+      if (rr.left < cr.left + 40 || rr.right > cr.right - 40) readerContainer.scrollLeft += rr.left - (cr.left + cr.width * 0.5);
+      return true;
+    }
+
+    function showCurrentMatch() {
+      const r = find.results[find.current];
+      if (!r) return;
+      updateFindCount();
+      if (currentPage !== r.page) { currentPage = r.page; pageInput.value = r.page; highlightThumb(r.page); }
+      const range = refreshFindHighlights();
+      if (range) { scrollRangeIntoView(range); find.pendingScroll = false; return; }
+      find.pendingScroll = true;
+      if (viewMode === 'continuous') {
+        const w = document.getElementById('page-wrapper-' + r.page);
+        if (w) { scrollSyncLock = Date.now() + 800; w.scrollIntoView({ block: 'start' }); }
+      } else {
+        goToPage(r.page);
+      }
+    }
+
+    function scheduleFindRefresh() {
+      if (!find.open || findRefreshQueued) return;
+      findRefreshQueued = true;
+      requestAnimationFrame(() => {
+        findRefreshQueued = false;
+        if (find.doc !== pdfDoc && findInput.value.trim()) { runFind(); return; }
+        const range = refreshFindHighlights();
+        if (range && find.pendingScroll) { scrollRangeIntoView(range); find.pendingScroll = false; }
+      });
+    }
+
+    function findStep(dir) {
+      const n = find.results.length;
+      if (!n) return;
+      find.current = (find.current + dir + n) % n;
+      showCurrentMatch();
+    }
+
+    findInput.addEventListener('input', () => { clearTimeout(findTimer); findTimer = setTimeout(runFind, 150); });
+    findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); if (find.results.length) findStep(e.shiftKey ? -1 : 1); else runFind(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFind(); }
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && find.open && !openCombo) closeFind(); });
+    document.getElementById('find-prev').addEventListener('click', () => findStep(-1));
+    document.getElementById('find-next').addEventListener('click', () => findStep(1));
+    document.getElementById('find-close').addEventListener('click', closeFind);
+    document.getElementById('btn-find').addEventListener('click', openFind);
+    window.addEventListener('resize', placeFindBar);
+
+    // ===== Advanced Find (jendela terpisah) =====
+    const adv = { open: false, query: '', results: [], byPage: new Map(), current: -1, doc: null, token: 0, pendingScroll: false, pendingQuery: '' };
+    let advRefreshQueued = false;
+
+    function advReply(payload) { ipcRenderer.send('adv-find-reply', payload); }
+
+    // Teks halaman dengan huruf besar/kecil asli (untuk cuplikan di tabel)
+    function advOrig(idx) {
+      if (idx.orig) return idx.orig;
+      let s = '';
+      for (let i = 0; i < idx.itemOf.length; i++) s += idx.itemOf[i] >= 0 ? idx.strs[idx.itemOf[i]][idx.offOf[i]] : ' ';
+      idx.orig = s;
+      return s;
+    }
+
+    async function advRun(query) {
+      const token = ++adv.token;
+      const doc = pdfDoc;
+      adv.doc = doc; adv.query = query; adv.results = []; adv.byPage = new Map(); adv.current = -1;
+      const q = query.replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!doc || !q) { advRefresh(); return false; }
+      const results = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        let idx;
+        try { idx = await getFindIndex(doc, p); } catch (err) { continue; }
+        if (token !== adv.token) return false;
+        let from = 0, s;
+        while ((s = idx.text.indexOf(q, from)) !== -1) {
+          const orig = advOrig(idx);
+          results.push({
+            page: p, start: s, end: s + q.length,
+            before: orig.slice(Math.max(0, s - 36), s).replace(/\s+/g, ' '),
+            match: orig.slice(s, s + q.length),
+            after: orig.slice(s + q.length, s + q.length + 36).replace(/\s+/g, ' ')
+          });
+          from = s + q.length;
+        }
+      }
+      if (token !== adv.token) return false;
+      adv.results = results;
+      results.forEach((r, i) => {
+        if (!adv.byPage.has(r.page)) adv.byPage.set(r.page, []);
+        adv.byPage.get(r.page).push(i);
+      });
+      return true;
+    }
+
+    function advRefresh() {
+      if (!(window.CSS && CSS.highlights)) return null;
+      CSS.highlights.delete('adv-all');
+      CSS.highlights.delete('adv-current');
+      if (!adv.open || !adv.results.length || adv.doc !== pdfDoc) return null;
+      const cache = findCache.get(pdfDoc);
+      const all = [], cur = [];
+      let curRange = null;
+      document.querySelectorAll('.textLayer[data-page]').forEach((div) => {
+        const p = parseInt(div.dataset.page, 10);
+        const list = adv.byPage.get(p), idx = cache && cache.get(p);
+        if (!list || !idx) return;
+        const spans = Array.from(div.children).filter((el) => el.tagName === 'SPAN' && !el.classList.contains('ocr-text') && el.textContent !== '');
+        const nonEmpty = [];
+        idx.strs.forEach((s, k) => { if (s !== '') nonEmpty.push(k); });
+        if (!spans.length || spans.length !== nonEmpty.length) return;
+        const spanByItem = new Map();
+        nonEmpty.forEach((k, n) => spanByItem.set(k, spans[n]));
+        list.forEach((i) => {
+          const rg = makeFindRange(idx, spanByItem, adv.results[i]);
+          if (!rg) return;
+          if (i === adv.current) { cur.push(rg); curRange = rg; } else all.push(rg);
+        });
+      });
+      CSS.highlights.set('adv-all', new Highlight(...all));
+      const hc = new Highlight(...cur);
+      hc.priority = 1;
+      CSS.highlights.set('adv-current', hc);
+      return curRange;
+    }
+
+    function advShow(i) {
+      const r = adv.results[i];
+      if (!r) return;
+      adv.current = i;
+      advReply({ type: 'select', index: i, total: adv.results.length });
+      if (currentPage !== r.page) { currentPage = r.page; pageInput.value = r.page; highlightThumb(r.page); }
+      const range = advRefresh();
+      if (range) { scrollRangeIntoView(range); adv.pendingScroll = false; return; }
+      adv.pendingScroll = true;
+      if (viewMode === 'continuous') {
+        const w = document.getElementById('page-wrapper-' + r.page);
+        if (w) { scrollSyncLock = Date.now() + 800; w.scrollIntoView({ block: 'start' }); }
+      } else {
+        goToPage(r.page);
+      }
+    }
+
+    function advSafe(promise) {
+      promise.catch((err) => {
+        console.error(err);
+        advReply({ type: 'status', text: 'Error: ' + (err && err.message ? err.message : err) });
+      });
+    }
+
+    async function advStep(query, dir) {
+      if (!pdfDoc) { advReply({ type: 'status', text: 'No document is open' }); return; }
+      let fresh = false;
+      if (adv.query !== query || adv.doc !== pdfDoc || adv.runPromise || !adv.results.length) {
+        if (!adv.runPromise || adv.runQuery !== query) {
+          advReply({ type: 'status', text: 'Searching\u2026' });
+          advReply({ type: 'clear' });
+          adv.runQuery = query;
+          adv.runPromise = advRun(query).finally(() => { adv.runPromise = null; });
+        }
+        if (!(await adv.runPromise)) return;
+        fresh = true;
+      }
+      adv.open = true;
+      const n = adv.results.length;
+      if (!n) { advRefresh(); advReply({ type: 'status', text: 'No results' }); return; }
+      let i;
+      if (fresh || adv.current < 0) {
+        if (dir > 0) {
+          i = adv.results.findIndex((r) => r.page >= currentPage);
+          if (i < 0) i = 0;
+        } else {
+          i = -1;
+          for (let k = n - 1; k >= 0; k--) { if (adv.results[k].page <= currentPage) { i = k; break; } }
+          if (i < 0) i = n - 1;
+        }
+      } else {
+        i = (adv.current + dir + n) % n;
+      }
+      advShow(i);
+    }
+
+    async function advAll(query) {
+      if (!pdfDoc) { advReply({ type: 'all', rows: [], total: 0, text: 'No document is open' }); return; }
+      if (!(await advRun(query))) return;
+      adv.open = true;
+      adv.current = -1;
+      advRefresh();
+      advReply({
+        type: 'all', total: adv.results.length,
+        rows: adv.results.slice(0, 3000).map((r) => ({ page: r.page, before: r.before, match: r.match, after: r.after }))
+      });
+    }
+
+    function scheduleAdvRefresh() {
+      if (!adv.open || advRefreshQueued) return;
+      advRefreshQueued = true;
+      requestAnimationFrame(() => {
+        advRefreshQueued = false;
+        if (adv.doc && adv.doc !== pdfDoc) {
+          adv.results = []; adv.byPage = new Map(); adv.current = -1; adv.doc = null;
+          advRefresh();
+          advReply({ type: 'stale' });
+          return;
+        }
+        const range = advRefresh();
+        if (range && adv.pendingScroll) { scrollRangeIntoView(range); adv.pendingScroll = false; }
+      });
+    }
+
+    function openAdvancedFind() {
+      if (activeMode !== 'normal' || document.body.classList.contains('in-settings')) return;
+      closeCombo();
+      adv.pendingQuery = (getSelectedPdfText() || findInput.value.trim() || adv.query || '').slice(0, 200);
+      ipcRenderer.send('open-advanced-find');
+      advReply({ type: 'init', query: adv.pendingQuery });
+    }
+
+    ipcRenderer.on('adv-find-cmd', (e, m) => {
+      if (m.type === 'ready') { adv.open = true; advReply({ type: 'init', query: adv.pendingQuery }); }
+      else if (m.type === 'next') advSafe(advStep(m.query, 1));
+      else if (m.type === 'prev') advSafe(advStep(m.query, -1));
+      else if (m.type === 'all') advSafe(advAll(m.query));
+      else if (m.type === 'goto') advShow(m.index);
+      else if (m.type === 'closed') {
+        adv.open = false; adv.token++; adv.results = []; adv.byPage = new Map(); adv.current = -1;
+        adv.query = ''; adv.doc = null;
+        advRefresh();
+      }
+    });
+
+    // Menu panah di sebelah tombol Find
+    document.getElementById('btn-find-menu').addEventListener('click', (e) => {
+      const button = e.currentTarget;
+      if (openCombo && openCombo.button === button) { closeCombo(); return; }
+      closeCombo();
+      const flyout = document.createElement('div');
+      flyout.className = 'combo-flyout';
+      flyout.style.width = '250px';
+      [['Find', 'Ctrl+F', openFind], ['Advanced Find', 'Ctrl+Shift+F', openAdvancedFind]].forEach(([label, shortcut, action]) => {
+        const item = document.createElement('div');
+        item.className = 'combo-item menu-item';
+        const a = document.createElement('span'); a.textContent = label;
+        const b = document.createElement('span'); b.className = 'menu-shortcut'; b.textContent = shortcut;
+        item.appendChild(a); item.appendChild(b);
+        item.addEventListener('click', () => { closeCombo(); action(); });
+        flyout.appendChild(item);
+      });
+      document.body.appendChild(flyout);
+      placeFlyout(flyout, document.getElementById('find-split'));
+      openCombo = { flyout, button };
+    });
+
+    // Menyembunyikan sorotan spasi kosong di tepi halaman / ujung sel tabel
+    function markEdgeSpaces(div) {
+      const spans = Array.from(div.children).filter((el) => el.tagName === 'SPAN');
+      const rects = spans.map((s) => s.getBoundingClientRect());
+      spans.forEach((s, i) => {
+        if (s.textContent.trim() !== '') return;
+        const r = rects[i];
+        const near = (j) => {
+          const o = rects[j];
+          return !!o && spans[j].textContent.trim() !== '' &&
+            Math.abs((o.top + o.bottom) / 2 - (r.top + r.bottom) / 2) < Math.max(r.height, o.height) * 0.4;
+        };
+        const keep = near(i - 1) && near(i + 1) && (rects[i + 1].left - rects[i - 1].right) < r.height * 1.2;
+        if (!keep) s.classList.add('ws-edge');
+      });
+    }
+
+      // Klik tengah mouse = geser kertas (hanya saat dokumen lebih besar dari area baca)
+    (function setupMiddleClickPan() {
+      let panning = false, moved = false, startX = 0, startY = 0, startLeft = 0, startTop = 0;
+      function canPan() {
+        if (activeMode !== 'normal' || document.body.classList.contains('in-settings')) return false;
+        if (zoomMode === 'fit') return false;
+        const wide = readerContainer.scrollWidth > readerContainer.clientWidth + 1;
+        const tall = readerContainer.scrollHeight > readerContainer.clientHeight + 1;
+        return wide || (viewMode === 'single' && tall);
+      }
+      readerContainer.addEventListener('mousedown', (e) => {
+        if (e.button !== 1) return;
+        e.preventDefault();                      // matikan ikon auto-scroll bawaan Windows
+        if (!canPan()) return;
+        panning = true; moved = false;
+        startX = e.clientX; startY = e.clientY;
+        startLeft = readerContainer.scrollLeft; startTop = readerContainer.scrollTop;
+        document.body.classList.add('pan-ready');   // tangan terbuka
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!panning) return;
+        if (!moved && Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) < 3) return;
+        if (!moved) { moved = true; document.body.classList.add('panning'); }  // tangan menggenggam
+        readerContainer.scrollLeft = startLeft - (e.clientX - startX);
+        readerContainer.scrollTop = startTop - (e.clientY - startY);
+      });
+      function stopPan(e) {
+        if (!panning) return;
+        if (e && e.type === 'mouseup' && e.button !== 1) return;
+        panning = false;
+        document.body.classList.remove('pan-ready', 'panning');
+      }
+      window.addEventListener('mouseup', stopPan);
+      window.addEventListener('blur', stopPan);
+    })();
+
+    // Tab pertama (kosong) ketika aplikasi dibuka
+    (function initTabs() {
+      const t = createTab();
+      activeTabId = t.id;
+      renderTabStrip();
+    })();
 
     // =========================================================
     // PEMBARUAN APLIKASI (GitHub Releases)

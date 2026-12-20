@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advanced Find</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --winui-card-bg: rgba(255, 255, 255, 0.70);
+      --winui-subtle-surface: rgba(255, 255, 255, 0.55);
+      --winui-control-bg: rgba(255, 255, 255, 0.70);
+      --winui-control-hover: rgba(249, 249, 249, 0.85);
+      --winui-control-pressed: rgba(249, 249, 249, 0.50);
+      --winui-subtle-hover: rgba(0, 0, 0, 0.045);
+      --winui-subtle-pressed: rgba(0, 0, 0, 0.025);
+      --winui-border: rgba(0, 0, 0, 0.08);
+      --winui-border-strong: rgba(0, 0, 0, 0.16);
+      --winui-divider: rgba(0, 0, 0, 0.12);
+      --winui-text-primary: rgba(0, 0, 0, 0.894);
+      --winui-text-secondary: rgba(0, 0, 0, 0.606);
+      --winui-dialog-bg: rgba(251, 251, 251, 0.96);
+      --winui-scroll-thumb: rgba(0, 0, 0, 0.30);
+      --winui-scroll-thumb-hover: rgba(0, 0, 0, 0.45);
+      --winui-accent: #005fb8;
+      --winui-accent-hover: #1a6dbf;
+      --winui-accent-pressed: #3a80c6;
+      --winui-accent-light: #005a9e;
+      --winui-accent-soft: rgba(0, 120, 212, 0.16);
+      --winui-on-accent: #ffffff;
+      --c1: 56px;
+      --c2: 64px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --winui-card-bg: rgba(255, 255, 255, 0.05);
+        --winui-subtle-surface: rgba(255, 255, 255, 0.04);
+        --winui-control-bg: rgba(255, 255, 255, 0.06);
+        --winui-control-hover: rgba(255, 255, 255, 0.084);
+        --winui-control-pressed: rgba(255, 255, 255, 0.033);
+        --winui-subtle-hover: rgba(255, 255, 255, 0.06);
+        --winui-subtle-pressed: rgba(255, 255, 255, 0.04);
+        --winui-border: rgba(255, 255, 255, 0.08);
+        --winui-border-strong: rgba(255, 255, 255, 0.14);
+        --winui-divider: rgba(255, 255, 255, 0.12);
+        --winui-text-primary: #ffffff;
+        --winui-text-secondary: rgba(255, 255, 255, 0.786);
+        --winui-dialog-bg: rgba(44, 44, 44, 0.96);
+        --winui-scroll-thumb: rgba(255, 255, 255, 0.18);
+        --winui-scroll-thumb-hover: rgba(255, 255, 255, 0.32);
+        --winui-accent: #60cdff;
+        --winui-accent-hover: #55b8e6;
+        --winui-accent-pressed: #4ca4cc;
+        --winui-accent-light: #60cdff;
+        --winui-accent-soft: rgba(0, 120, 212, 0.28);
+        --winui-on-accent: #000000;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background-color: transparent;
+      color: var(--winui-text-primary);
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+      user-select: none;
+    }
+    body { display: flex; flex-direction: column; }
+
+    #titlebar {
+      height: 38px; flex-shrink: 0; display: flex; align-items: center;
+      padding: 0 60px 0 12px; font-size: 12px;
+      -webkit-app-region: drag;
+    }
+    #content {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px;
+      padding: 4px 20px 16px 20px;
+    }
+
+    h1 { font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; font-size: 20px; font-weight: 600; }
+    label { font-size: 13px; color: var(--winui-text-primary); }
+
+    #q {
+      width: 100%; height: 32px; padding: 0 10px; margin-top: 6px; cursor: text; outline: none;
+      font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: var(--winui-text-primary);
+      background: var(--winui-control-bg); border: 1px solid var(--winui-border);
+      border-bottom-color: color-mix(in srgb, var(--winui-text-primary) 30%, transparent);
+      border-radius: 4px; user-select: text;
+    }
+    #q:focus { border-bottom: 2px solid var(--winui-accent-light); padding-bottom: 1px; }
+
+    #actions { display: flex; align-items: center; gap: 8px; }
+    button {
+      font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; min-height: 32px; padding: 5px 14px;
+      color: var(--winui-text-primary); background-color: var(--winui-control-bg);
+      border: 1px solid var(--winui-border); border-bottom-color: var(--winui-border-strong);
+      border-radius: 4px; cursor: default; outline: none; transition: background-color 0.08s ease;
+    }
+    button:hover { background-color: var(--winui-control-hover); }
+    button:active { background-color: var(--winui-control-pressed); color: var(--winui-text-secondary); }
+    button:focus-visible { outline: 2px solid var(--winui-text-primary); outline-offset: 1px; }
+    button.primary { background-color: var(--winui-accent); color: var(--winui-on-accent); border-color: transparent; }
+    button.primary:hover { background-color: var(--winui-accent-hover); }
+    button.primary:active { background-color: var(--winui-accent-pressed); color: var(--winui-on-accent); }
+    #status { margin-left: auto; font-size: 12px; color: var(--winui-text-secondary); white-space: nowrap; }
+
+    /* ===== Tabel hasil (gaya Find All di Excel) ===== */
+    #results {
+      flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden;
+      background-color: var(--winui-card-bg); border: 1px solid var(--winui-border); border-radius: 8px;
+    }
+    #results.show { display: flex; animation: results-in 0.3s cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+    @keyframes results-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    #tbody { flex: 1; min-height: 0; overflow: auto; outline: none; position: relative; }
+    .tr { display: grid; grid-template-columns: var(--c1) var(--c2) minmax(0, 1fr); border-bottom: 1px solid var(--winui-border); cursor: default; }
+    .tr.head {
+      position: sticky; top: 0; z-index: 2; font-weight: 600; cursor: default;
+      background-color: var(--winui-dialog-bg); border-bottom: 1px solid var(--winui-divider);
+    }
+    .tr:not(.head) { scroll-margin-top: 32px; }
+    .tr:not(.head):hover { background-color: var(--winui-subtle-hover); }
+    .tr.sel { background-color: var(--winui-accent-soft) !important; }
+    .td, .th { padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--winui-border); }
+    .tr.head .th { position: relative; border-right: 1px solid var(--winui-divider); }
+    .tr .td:last-child, .tr .th:last-child { border-right: none; }
+    .td b { color: var(--winui-accent-light); font-weight: 600; }
+    .grip { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; cursor: col-resize; z-index: 3; }
+    #empty { position: absolute; inset: 32px 0 0 0; display: flex; align-items: center; justify-content: center; color: var(--winui-text-secondary); text-align: center; padding: 20px; pointer-events: none; }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--winui-scroll-thumb); border: 2px solid transparent; background-clip: padding-box; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--winui-scroll-thumb-hover); border: 2px solid transparent; background-clip: padding-box; }
+  </style>
+</head>
+<body>
+  <div id="titlebar">Advanced Find</div>
+  <div id="content">
+    <div>
+      <label for="q">Find what:</label>
+      <input id="q" type="text" spellcheck="false" autocomplete="off">
+    </div>
+    <div id="actions">
+      <button id="btn-next" class="primary">Find Next</button>
+      <button id="btn-prev">Find Previous</button>
+      <button id="btn-all">Find All</button>
+      <span id="status"></span>
+    </div>
+    <div id="results">
+      <div id="tbody" tabindex="0">
+        <div class="tr head">
+          <div class="th">#<div class="grip" data-col="1"></div></div>
+          <div class="th">Page<div class="grip" data-col="2"></div></div>
+          <div class="th">Text</div>
+        </div>
+        <div id="empty">Click Find All to list every match.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    const q = document.getElementById('q');
+    const statusEl = document.getElementById('status');
+    const tbody = document.getElementById('tbody');
+    const emptyEl = document.getElementById('empty');
+    const resultsEl = document.getElementById('results');
+    let rows = [];
+    let sel = -1;
+    let c1 = 56, c2 = 64;
+
+    const query = () => q.value.replace(/\s+/g, ' ').trim();
+    const send = (type, extra) => ipcRenderer.send('adv-find', Object.assign({ type }, extra));
+    const setStatus = (t) => { statusEl.textContent = t || ''; };
+
+    // ----- Warna aksen Windows (sama seperti jendela utama) -----
+    function hexToRgb(h) { return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }
+    function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+    function css(c) { return `rgb(${c[0]}, ${c[1]}, ${c[2]})`; }
+    function lum(c) {
+      const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    }
+    let accentHex = '#0078d4';
+    function applyAccent(hex) {
+      if (hex && /^#[0-9a-fA-F]{6}$/.test(hex)) accentHex = hex;
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const base = hexToRgb(accentHex), white = [255, 255, 255], black = [0, 0, 0];
+      const fill = dark ? mix(base, white, 0.35) : mix(base, black, 0.12);
+      const s = document.documentElement.style;
+      s.setProperty('--winui-accent', css(fill));
+      s.setProperty('--winui-accent-hover', css(mix(fill, dark ? black : white, 0.10)));
+      s.setProperty('--winui-accent-pressed', css(mix(fill, dark ? black : white, 0.20)));
+      s.setProperty('--winui-accent-light', css(dark ? mix(base, white, 0.50) : mix(base, black, 0.30)));
+      s.setProperty('--winui-on-accent', lum(fill) > 0.179 ? '#000000' : '#ffffff');
+      s.setProperty('--winui-accent-soft', `rgba(${base[0]}, ${base[1]}, ${base[2]}, ${dark ? 0.28 : 0.16})`);
+    }
+    ipcRenderer.invoke('get-accent-color').then(applyAccent).catch(() => applyAccent());
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyAccent());
+    applyAccent();
+
+    // ----- Tabel hasil -----
+    function clearTable() {
+      rows.forEach((r) => r.remove());
+      rows = []; sel = -1;
+      emptyEl.style.display = '';
+      emptyEl.textContent = 'Click Find All to list every match.';
+    }
+
+    // Tabel baru muncul setelah Find All menemukan sesuatu; jendela melebar ke bawah dengan animasi
+    function showResults() {
+      if (resultsEl.classList.contains('show')) return;
+      ipcRenderer.send('adv-find-resize', { expanded: true });
+      resultsEl.classList.add('show');
+    }
+
+    function renderRows(list) {
+      clearTable();
+      const frag = document.createDocumentFragment();
+      list.forEach((r, i) => {
+        const row = document.createElement('div');
+        row.className = 'tr';
+        row.dataset.i = i;
+        const n = document.createElement('div'); n.className = 'td'; n.textContent = i + 1;
+        const p = document.createElement('div'); p.className = 'td'; p.textContent = r.page;
+        const t = document.createElement('div'); t.className = 'td';
+        const a = document.createElement('span'); a.textContent = r.before;
+        const m = document.createElement('b'); m.textContent = r.match;
+        const z = document.createElement('span'); z.textContent = r.after;
+        t.append(a, m, z);
+        row.append(n, p, t);
+        frag.appendChild(row);
+        rows.push(row);
+      });
+      tbody.appendChild(frag);
+      emptyEl.style.display = list.length ? 'none' : '';
+      emptyEl.textContent = list.length ? '' : 'No results.';
+    }
+
+    function selectRow(i, notify) {
+      if (sel >= 0 && rows[sel]) rows[sel].classList.remove('sel');
+      sel = i;
+      const row = rows[i];
+      if (!row) return;
+      row.classList.add('sel');
+      row.scrollIntoView({ block: 'nearest' });
+      if (notify) send('goto', { index: i });
+    }
+
+    tbody.addEventListener('click', (e) => {
+      const row = e.target.closest('.tr:not(.head)');
+      if (!row) return;
+      selectRow(parseInt(row.dataset.i, 10), true);
+      tbody.focus();
+    });
+
+    tbody.addEventListener('keydown', (e) => {
+      if (!rows.length) return;
+      let i = sel;
+      if (e.key === 'ArrowDown') i = Math.min(rows.length - 1, sel + 1);
+      else if (e.key === 'ArrowUp') i = Math.max(0, sel < 0 ? 0 : sel - 1);
+      else if (e.key === 'Home') i = 0;
+      else if (e.key === 'End') i = rows.length - 1;
+      else if (e.key === 'PageDown') i = Math.min(rows.length - 1, sel + 10);
+      else if (e.key === 'PageUp') i = Math.max(0, sel - 10);
+      else if (e.key === 'Enter' && sel >= 0) { send('goto', { index: sel }); return; }
+      else return;
+      e.preventDefault();
+      selectRow(i, true);
+    });
+
+    // ----- Lebar kolom bisa digeser (seperti Excel) -----
+    document.querySelectorAll('.grip').forEach((g) => {
+      g.addEventListener('mousedown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const col = g.dataset.col, startX = e.clientX, start = col === '1' ? c1 : c2;
+        const move = (ev) => {
+          const w = Math.max(40, Math.min(400, start + ev.clientX - startX));
+          if (col === '1') c1 = w; else c2 = w;
+          document.documentElement.style.setProperty('--c' + col, w + 'px');
+        };
+        const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+      });
+    });
+
+    // ----- Tombol -----
+    function requireQuery() {
+      if (query()) return true;
+      q.focus();
+      return false;
+    }
+    document.getElementById('btn-next').addEventListener('click', () => { if (requireQuery()) send('next', { query: query() }); });
+    document.getElementById('btn-prev').addEventListener('click', () => { if (requireQuery()) send('prev', { query: query() }); });
+    document.getElementById('btn-all').addEventListener('click', () => {
+      if (!requireQuery()) return;
+      setStatus('Searching\u2026');
+      send('all', { query: query() });
+    });
+
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (requireQuery()) send(e.shiftKey ? 'prev' : 'next', { query: query() });
+      }
+    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
+
+    // ----- Pesan dari jendela utama -----
+    ipcRenderer.on('adv-find-reply', (e, m) => {
+      if (m.type === 'init') {
+        if (m.query) q.value = m.query;
+        q.focus(); q.select();
+      } else if (m.type === 'status') {
+        setStatus(m.text);
+      } else if (m.type === 'select') {
+        setStatus((m.index + 1) + ' of ' + m.total);
+        if (rows[m.index]) selectRow(m.index, false);
+      } else if (m.type === 'all') {
+        renderRows(m.rows || []);
+        if ((m.rows || []).length) showResults();
+        if (m.text) setStatus(m.text);
+        else if (!m.total) setStatus('No results');
+        else setStatus(m.total + (m.total === 1 ? ' match found' : ' matches found') + (m.total > rows.length ? ' (showing first ' + rows.length + ')' : ''));
+      } else if (m.type === 'clear') {
+        clearTable();
+      } else if (m.type === 'stale') {
+        clearTable();
+        setStatus('The document changed. Search again.');
+      }
+    });
+
+    send('ready');
+    q.focus();
+  </script>
+</body>
+</html>

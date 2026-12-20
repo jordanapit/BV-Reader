@@ -5,7 +5,7 @@
 # BV Reader
 
 **Open any PDF and present it like a pro.**
-A fast PDF reader with a built-in dual-monitor slide show, a Presenter View, smooth transitions, text selection that even works on scanned pages, and in-app updates.
+A fast PDF reader with tabs, powerful find, a built-in dual-monitor slide show, a Presenter View, smooth transitions, text selection that even works on scanned pages, and in-app updates.
 
 [![Download](https://img.shields.io/badge/Download-Latest%20Release-2ea44f?style=for-the-badge&logo=github)](../../releases/latest)
 
@@ -29,13 +29,18 @@ It is a great fit for **worship services, church events, seminars, classrooms, m
 
 ### Reading
 
-- **Open PDFs your way**: use the **Open PDF** button, drag and drop a file into the window, or double-click a PDF in Windows Explorer.
-- **Multiple windows**: if a PDF is already open, the next one you open appears in a **new window**, so you can keep several documents side by side. Each window has its own slide show.
+- **Open PDFs your way**: use the **Open PDF** button, double-click a PDF in Windows Explorer, or drag and drop a file. Drop it on the page area to open it in the current tab. Drop it on the tab bar to open it in the tab under the pointer, or between two tabs to open it in a new tab right there. Only PDF files are accepted: for anything else the pointer shows a "not allowed" sign.
+- **Tabs**: every PDF opens in its own tab, right in the title bar, in the style of File Explorer and Notepad. You can open up to 30 tabs, and they get narrower as more are opened, like in Microsoft Edge. Switch with a click or with **Ctrl + Tab**. Each tab remembers its page, zoom, and scroll position, and tabs you are not looking at release their page images to save memory. A PDF opened from Windows Explorer while BV Reader is running opens in a new tab, and opening a PDF that is already open simply jumps to its tab.
+- **Multiple windows**: press **Ctrl + N** for another window when you want documents on separate screens. Each window has its own tabs and its own slide show.
 - **Two reading modes**: **Continuous Scroll** or **Single Page**. In Single Page mode, the mouse wheel flips pages.
 - **Smooth zoom**: **Ctrl + mouse wheel** or **pinch on a touchpad** zooms fluidly around your pointer. The page sharpens as soon as you stop. You can also pick Fit to Screen, 25%, 50%, 75%, 100%, or any custom size from 10% to 500%.
 - **Slide preview panel**: thumbnails on the left. Click one to jump to that page, or hide the panel with a single button. The page number in the toolbar follows your scrolling.
 - **Select and copy text**: select text normally when the PDF contains real text.
 - **Smart text detection**: on scanned pages and on pictures that contain text, BV Reader detects the words automatically (OCR, **English and Indonesian**, fully offline), so you can select and copy them too. Detection runs only for the pages you are looking at.
+- **Find in document**: press **Ctrl + F** for a find bar at the top right. It shows how many matches there are (for example "3 of 17"), highlights them on the pages, and jumps between them with **Enter** and **Shift + Enter**.
+- **Advanced Find**: press **Ctrl + Shift + F**, or use the small arrow next to the Find button. A separate window offers **Find Next**, **Find Previous**, and **Find All**. Find All lists every match in a table (page and the text around it), and clicking a row jumps to that match. The window stays above BV Reader but never blocks it.
+- **Right-click on selected text**: choose **Copy** (Ctrl + C) or **Search for "..." on web** (Ctrl + E), which opens your default browser.
+- **Move a zoomed-in page**: when the page is larger than the window, hold the **middle mouse button** and drag to move the page around, with a hand cursor.
 
 ### Presenting
 
@@ -49,7 +54,8 @@ It is a great fit for **worship services, church events, seminars, classrooms, m
 - **Modern Windows 11 look**: WinUI 3 style controls, Mica backdrop, dropdowns that open with a Windows-style animation, and your Windows accent color.
 - **Light and Dark themes**: or follow your Windows setting automatically.
 - **Clean start**: a simple splash screen (just the icon) on the first window; additional windows open instantly.
-- **Settings page**: a full page with a back button in the title bar that slides in and out smoothly.
+- **Settings page**: a full page with a back button in the title bar. The tabs smoothly morph into the "BV Reader" title next to the back button, and back again when you return.
+- **Minimum window size**: the window cannot be made smaller than 900 x 600 pixels, so the toolbar always stays usable.
 
 ### Keeping up to date
 
@@ -110,14 +116,16 @@ Windows does not let an installer take over the default PDF app by itself. To se
 | Control | What it does |
 |---|---|
 | **Menu button** (three lines) | Shows or hides the slide preview panel. |
-| **Open PDF** | Opens a PDF file (in a new window if one is already open). |
+| **Tabs** (title bar) | One tab per document. **+** opens a new tab, the **x** on a tab closes it, and a middle-click closes a tab too. |
+| **Open PDF** | Opens a PDF file in a new tab (or in the current tab if it is empty). |
 | **Continuous Scroll / Single Page** | Switches the reading mode. |
 | **Page box and arrows** | Jump to a page, or go to the previous or next page. |
 | **Zoom** | Fit to Screen, preset zoom levels, or a custom size. |
 | **Transition** | Fade (cross-dissolve) or Cut (instant). |
 | **Slide Show (F5)** | Starts the slide show from the beginning. The small arrow next to it opens a menu with **From Beginning** and **From This Page**. |
 | **End Slide Show** | Leaves the slide show. |
-| **Settings** | Opens the Settings page (see below). Use the back arrow in the title bar, or **Esc**, to return. |
+| **Find** (magnifier icon) | Opens the find bar (**Ctrl + F**). The small arrow next to it offers **Find** and **Advanced Find**. |
+| **Settings** (gear icon) | Opens the Settings page (see below). Use the back arrow in the title bar, or **Esc**, to return. |
 
 ### Settings
 
@@ -135,11 +143,20 @@ Windows does not let an installer take over the default PDF app by itself. To se
 |---|---|
 | `F5` | Start the slide show from the beginning |
 | `Shift` + `F5` | Start the slide show from the current page |
-| `Esc` | End the slide show, leave Settings, or close an open dialog or list |
+| `Esc` | End the slide show, leave Settings, close the find bar, or close an open dialog or list |
 | `→` `↓` `Page Down` `Space` | Next page (during a slide show, or in Single Page mode) |
 | `←` `↑` `Page Up` | Previous page (during a slide show, or in Single Page mode) |
 | Mouse wheel | Flip pages in Single Page mode |
 | `Ctrl` + mouse wheel / touchpad pinch | Zoom in and out |
+| `Ctrl` + `T` / `Ctrl` + `W` | New tab / close the current tab (closing the last tab closes the window) |
+| `Ctrl` + `Tab` / `Ctrl` + `Shift` + `Tab` | Next / previous tab |
+| `Ctrl` + `1` ... `9` | Go to the 1st ... 8th tab, or the last tab with `9` |
+| `Ctrl` + `N` | Open a new window |
+| `Ctrl` + `F` | Open the find bar |
+| `Enter` / `Shift` + `Enter` | In the find bar: next / previous match |
+| `Ctrl` + `Shift` + `F` | Open the Advanced Find window |
+| `Ctrl` + `E` | Search the selected text on the web |
+| Middle mouse button + drag | Move a zoomed-in page around |
 
 ### Your settings
 
@@ -175,6 +192,12 @@ Make sure **Transition** is set to **Fade**. **Cut** changes slides immediately.
 
 **I cannot select the text in a scanned page.**
 Text in pictures is detected automatically a moment after the page appears on screen (a short notice shows in the bottom-right corner while it works). Clear, printed text works best. Handwriting, very small text, and text touching table lines may be missed.
+
+**Find does not find text on a scanned page.**
+Find and Advanced Find search the real text stored in the PDF. Text that BV Reader detects in pictures (smart text detection) is not searched yet.
+
+**The selection does not line up exactly with the letters at high zoom.**
+The invisible text layer on top of the page uses substitute fonts, so at large zoom levels the highlight can drift a little from the printed letters. This is normal for PDF viewers based on PDF.js.
 
 **Check for updates says it is not available.**
 Updates only work in the installed app, not when running from source with `npm start`.
@@ -219,7 +242,7 @@ npm start -- "C:\path\to\file.pdf"
 npm run dist
 ```
 
-The installer is created by [electron-builder](https://www.electron.build) (NSIS target). You will find it in the `dist` folder, for example `dist/BV Reader Setup 1.1.261215.exe`.
+The installer is created by [electron-builder](https://www.electron.build) (NSIS target). You will find it in the `dist` folder, for example `dist/BV Reader Setup 1.2.261220.exe`.
 
 > The `dist` and `node_modules` folders are not committed to Git (see `.gitignore`). Share installers through the **Releases** page on GitHub.
 
@@ -241,8 +264,9 @@ Without `latest.yml`, installed copies of BV Reader will not see the new version
 
 | File | Purpose |
 |---|---|
-| `main.js` | Electron main process: windows (one per document), displays, theme, file association, and app updates |
-| `index.html` | Main interface: toolbar, slide preview, PDF reader, Settings page, Presenter View, text selection and text detection |
+| `main.js` | Electron main process: windows (one per document), the Advanced Find window, displays, theme, file association, and app updates |
+| `index.html` | Main interface: toolbar, tabs, slide preview, PDF reader, find, Settings page, Presenter View, text selection and text detection |
+| `findwindow.html` | Advanced Find window: Find Next, Find Previous, Find All, and the results table |
 | `presenter.html` | Full-screen slide show window for the audience |
 | `tessdata/` | Offline language data for smart text detection (English and Indonesian) |
 | `installer.nsh` | Extra NSIS installer script: option pages, registry entries, shortcuts |

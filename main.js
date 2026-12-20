@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, dialog, nativeTheme, systemPreferences } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, dialog, nativeTheme, systemPreferences, shell } = require('electron');
 nativeTheme.themeSource = 'system';
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 const path = require('path');
@@ -16,6 +16,13 @@ function ctxFromSender(sender) {
     if (ctx.main.isDestroyed()) continue;
     if (ctx.main.webContents.id === sender.id) return ctx;
     if (ctx.presenter && !ctx.presenter.isDestroyed() && ctx.presenter.webContents.id === sender.id) return ctx;
+  }
+  return null;
+}
+
+function ctxFromFindSender(sender) {
+  for (const ctx of windows.values()) {
+    if (ctx.findWin && !ctx.findWin.isDestroyed() && ctx.findWin.webContents.id === sender.id) return ctx;
   }
   return null;
 }
@@ -50,12 +57,10 @@ const gotSingleLock = app.requestSingleInstanceLock();
 app.on('second-instance', (event, argv, workingDirectory) => {
   const pdfPath = findPdfInArgs(argv.slice(1), workingDirectory);
   const from = lastMainWindow();
-  if (pdfPath) {
-    createMainWindow(pdfPath, from);
-  } else if (from) {
-    if (from.isMinimized()) from.restore();
-    from.focus();
-  }
+  if (!from) { createMainWindow(pdfPath); return; }
+  if (from.isMinimized()) from.restore();
+  from.focus();
+  if (pdfPath) from.webContents.send('open-pdf', pdfPath); // dibuka sebagai tab baru
 });
 
 ipcMain.handle('get-initial-pdf', (event) => {
@@ -64,6 +69,10 @@ ipcMain.handle('get-initial-pdf', (event) => {
   const pdfPath = ctx.pendingPdf;
   ctx.pendingPdf = null;
   return pdfPath;
+});
+
+ipcMain.on('new-window', (event) => {
+  createMainWindow(null, BrowserWindow.fromWebContents(event.sender));
 });
 
 ipcMain.on('open-pdf-new-window', (event, filePath) => {
@@ -76,6 +85,8 @@ function createMainWindow(pdfPath = null, fromWindow = null) {
   const options = {
     width: 1280,
     height: 800,
+    minWidth: 900,
+    minHeight: 600,
     title: "BV Reader",
     icon: path.join(__dirname, 'app-icon.ico'),
     show: false,
@@ -119,7 +130,7 @@ function createMainWindow(pdfPath = null, fromWindow = null) {
     if (windows.size === 0) app.quit();
   });
 
-  ctx.presenter = createHiddenPresentationWindow(ctx);
+  // Jendela presentasi sengaja TIDAK dibuat di sini (hemat RAM); baru dibuat saat Slide Show dimulai.
   return win;
 }
 
@@ -216,7 +227,11 @@ ipcMain.handle('open-file-dialog', async (event) => {
 ipcMain.on('preload-pdf', (event, { pdfSource, transition }) => {
   const ctx = ctxFromSender(event.sender);
   if (!ctx) return;
-  ensurePresenter(ctx).webContents.send('preload-document', { pdfSource, transition });
+  ctx.pdfSource = pdfSource;      // disimpan, dikirim ke jendela presentasi saat Slide Show dimulai
+  ctx.transition = transition;
+  if (ctx.presenter && !ctx.presenter.isDestroyed()) {
+    ctx.presenter.webContents.send('preload-document', { pdfSource, transition });
+  }
 });
 
 ipcMain.on('set-transition', (event, transition) => {
@@ -229,6 +244,7 @@ ipcMain.on('set-transition', (event, transition) => {
 ipcMain.on('start-slideshow', (event, { startPage, presenterDisplayId, audienceDisplayId, transition }) => {
   const ctx = ctxFromSender(event.sender);
   if (!ctx) return;
+  if (ctx.findWin && !ctx.findWin.isDestroyed()) ctx.findWin.hide();
   const mainWindow = ctx.main;
   const displays = screen.getAllDisplays();
 
@@ -249,10 +265,16 @@ ipcMain.on('start-slideshow', (event, { startPage, presenterDisplayId, audienceD
     mainWindow.webContents.send('mode-changed', { mode: 'presenter', page: startPage });
 
     const presenter = ensurePresenter(ctx);
-    presenter.setBounds(audienceDisplay.bounds);
-    presenter.setFullScreen(true);
-    presenter.webContents.send('show-presentation', { page: startPage, transition });
-    presenter.setOpacity(1);
+    const begin = () => {
+      if (presenter.isDestroyed()) return;
+      presenter.webContents.send('preload-document', { pdfSource: ctx.pdfSource, transition: ctx.transition || transition });
+      presenter.setBounds(audienceDisplay.bounds);
+      presenter.setFullScreen(true);
+      presenter.webContents.send('show-presentation', { page: startPage, transition });
+      presenter.setOpacity(1);
+    };
+    if (presenter.webContents.isLoading()) presenter.webContents.once('did-finish-load', begin);
+    else begin();
 
     setTimeout(() => {
       if (!mainWindow.isDestroyed()) mainWindow.focus();
@@ -269,12 +291,12 @@ ipcMain.on('sync-page', (event, { pageNum, transition }) => {
 
 function stopSlideshowRoutine(ctx) {
   if (!ctx) return;
+  if (ctx.findWin && !ctx.findWin.isDestroyed()) ctx.findWin.show();
   const presenter = ctx.presenter;
   if (presenter && !presenter.isDestroyed()) {
     presenter.webContents.send('hide-presentation');
-    presenter.setOpacity(0);
-    presenter.setFullScreen(false);
-    presenter.setBounds({ x: -32000, y: -32000, width: 100, height: 100 });
+    presenter.destroy();   // lepaskan RAM jendela presentasi; dibuat lagi saat Slide Show berikutnya
+    ctx.presenter = null;
   }
   const mainWindow = ctx.main;
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -302,7 +324,10 @@ function updateTitleBarColors(win) {
   });
 }
 
-nativeTheme.on('updated', () => allMainWindows().forEach(updateTitleBarColors));
+nativeTheme.on('updated', () => {
+  allMainWindows().forEach(updateTitleBarColors);
+  [...windows.values()].forEach((c) => updateTitleBarColors(c.findWin));
+});
 
 ipcMain.on('set-theme', (event, theme) => {
   if (['system', 'light', 'dark'].includes(theme)) {
@@ -373,3 +398,85 @@ ipcMain.on('update-install', () => {
 ipcMain.handle('get-update-state', () => updateState);
 
 app.whenReady().then(setupAutoUpdater);
+
+// ===== Membuka tautan di browser bawaan =====
+ipcMain.on('open-external', (event, url) => {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+  shell.openExternal(url);
+});
+
+// ===== Jendela Advanced Find =====
+ipcMain.on('open-advanced-find', (event) => {
+  const ctx = ctxFromSender(event.sender);
+  if (!ctx || ctx.main.isDestroyed()) return;
+  if (ctx.findWin && !ctx.findWin.isDestroyed()) {
+    if (ctx.findWin.isMinimized()) ctx.findWin.restore();
+    ctx.findWin.focus();
+    return;
+  }
+  const b = ctx.main.getBounds();
+  const width = 620, height = 176;
+  const win = new BrowserWindow({
+    parent: ctx.main,                       // selalu di atas jendela utama, tapi tidak memblokirnya
+    width, height, minWidth: 500, minHeight: 160,
+    x: Math.max(b.x, b.x + b.width - width - 40), y: b.y + 110,
+    show: false,
+    title: 'Advanced Find',
+    icon: path.join(__dirname, 'app-icon.ico'),
+    minimizable: false, maximizable: false, fullscreenable: false,
+    backgroundColor: '#00000000',
+    backgroundMaterial: 'mica',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#ffffff' : '#000000', height: 38 },
+    webPreferences: { nodeIntegration: true, contextIsolation: false }
+  });
+  win.setMenuBarVisibility(false);
+  win.loadFile('findwindow.html');
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => {
+    if (ctx.findWin === win) ctx.findWin = null;
+    if (!ctx.main.isDestroyed()) ctx.main.webContents.send('adv-find-cmd', { type: 'closed' });
+  });
+  ctx.findWin = win;
+});
+
+// Jendela Advanced Find -> jendela utama
+ipcMain.on('adv-find', (event, payload) => {
+  const ctx = ctxFromFindSender(event.sender);
+  if (ctx && !ctx.main.isDestroyed()) ctx.main.webContents.send('adv-find-cmd', payload);
+});
+
+// Jendela utama -> jendela Advanced Find
+ipcMain.on('adv-find-reply', (event, payload) => {
+  const ctx = ctxFromSender(event.sender);
+  if (ctx && ctx.findWin && !ctx.findWin.isDestroyed()) ctx.findWin.webContents.send('adv-find-reply', payload);
+});
+
+// Animasi memanjangkan jendela Advanced Find (morph)
+function animateWindowHeight(win, targetHeight, ms = 240) {
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds();
+  const wa = screen.getDisplayMatching(b).workArea;
+  const h = Math.min(targetHeight, wa.height - 24);
+  let y = b.y;
+  if (y + h > wa.y + wa.height - 8) y = Math.max(wa.y + 8, wa.y + wa.height - 8 - h);
+  const fromY = b.y, fromH = b.height, t0 = Date.now();
+  clearInterval(win._anim);
+  win._anim = setInterval(() => {
+    if (win.isDestroyed()) { clearInterval(win._anim); return; }
+    const t = Math.min(1, (Date.now() - t0) / ms);
+    const e = 1 - Math.pow(1 - t, 3);
+    const cur = win.getBounds();
+    win.setBounds({ x: cur.x, width: cur.width, y: Math.round(fromY + (y - fromY) * e), height: Math.round(fromH + (h - fromH) * e) });
+    if (t >= 1) clearInterval(win._anim);
+  }, 16);
+}
+
+ipcMain.on('adv-find-resize', (event, payload) => {
+  const ctx = ctxFromFindSender(event.sender);
+  if (!ctx || !ctx.findWin || ctx.findWin.isDestroyed()) return;
+  if (payload && payload.expanded) {
+    ctx.findWin.setMinimumSize(500, 300);
+    animateWindowHeight(ctx.findWin, 360);
+  }
+});
